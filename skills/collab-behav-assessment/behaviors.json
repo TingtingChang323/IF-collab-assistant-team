@@ -1,0 +1,15 @@
+{
+  "_note": "The only list of behavior classes. To add one: add it here, add its section to codebook.md, add few-shot examples. needs_responds_to = codebook R10. definition = one plain-English line for coaches, printed in the report; keep it consistent with the codebook core test.",
+  "behaviors": [
+    {"id": "B1", "name": "Building on Ideas", "color": "#1f5fa8", "color_dark": "#7db4ec", "needs_responds_to": true,
+     "definition": "Taking up another member's idea and adding something new to it, rather than only agreeing or repeating it."},
+    {"id": "B2", "name": "Curious Questioning", "color": "#a8402a", "color_dark": "#ee9682", "needs_responds_to": false,
+     "definition": "Asking others for their reasoning, their view, or a possibility, or asking a question that clarifies the task for the group."},
+    {"id": "B3", "name": "Listening to Understand", "color": "#17735a", "color_dark": "#62cdae", "needs_responds_to": true,
+     "definition": "Restating what another member said, or checking what they meant, before responding to it."},
+    {"id": "B4", "name": "Navigating Complexity", "color": "#5a45b0", "color_dark": "#b0a2f2", "needs_responds_to": false,
+     "definition": "Holding more than one consideration in view: several views, a trade-off, a condition, or uncertainty with a reason."},
+    {"id": "B5", "name": "Inclusive Participation", "color": "#8c5a00", "color_dark": "#e0b35f", "needs_responds_to": false,
+     "definition": "Bringing a member's voice into the discussion: inviting someone in, or noticing whose view is missing."}
+  ]
+}

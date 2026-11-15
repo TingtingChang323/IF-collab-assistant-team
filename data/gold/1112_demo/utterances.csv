@@ -1,0 +1,57 @@
+utt_id,dataset,dialogue_id,turn,speaker,text
+delidata:b083a9b8:001,delidata,b083a9b8,1,Speaker A,hello
+delidata:b083a9b8:002,delidata,b083a9b8,2,Speaker B,Hello.
+delidata:b083a9b8:003,delidata,b083a9b8,3,Speaker C,hello
+delidata:b083a9b8:004,delidata,b083a9b8,4,Speaker B,I selected E
+delidata:b083a9b8:005,delidata,b083a9b8,5,Speaker C,I selected k
+delidata:b083a9b8:006,delidata,b083a9b8,6,Speaker A,"I selected the ""2"" and ""E"" cards"
+delidata:b083a9b8:007,delidata,b083a9b8,7,Speaker D,2
+delidata:b083a9b8:008,delidata,b083a9b8,8,Speaker B,I selected E because it said cards with vowels on one side have an even number on the other
+delidata:b083a9b8:009,delidata,b083a9b8,9,Speaker A,"The rule states ""All cards with vowels on one side have an even number on the other."""
+delidata:b083a9b8:010,delidata,b083a9b8,10,Speaker D,3
+delidata:b083a9b8:011,delidata,b083a9b8,11,Speaker A,"Ok Speaker B, then why not ""2"" as well?"
+delidata:b083a9b8:012,delidata,b083a9b8,12,Speaker D,2
+delidata:b083a9b8:013,delidata,b083a9b8,13,Speaker B,I am guessing you all selected 2 because of opposite
+delidata:b083a9b8:014,delidata,b083a9b8,14,Speaker A,@Speaker B that doesn't make any sense
+delidata:b083a9b8:015,delidata,b083a9b8,15,Speaker C,it makes sense
+delidata:b083a9b8:016,delidata,b083a9b8,16,Speaker B,I mean 2 should have a vowel on opposite side
+delidata:b083a9b8:017,delidata,b083a9b8,17,Speaker A,Yeah
+delidata:b083a9b8:018,delidata,b083a9b8,18,Speaker C,Is that write
+delidata:b083a9b8:019,delidata,b083a9b8,19,Speaker A,"So, does that mean you change your answer?"
+delidata:b083a9b8:020,delidata,b083a9b8,20,Speaker A,@Speaker C Is that what?
+delidata:b083a9b8:021,delidata,b083a9b8,21,Speaker B,yes I will change my answer
+delidata:b083a9b8:022,delidata,b083a9b8,22,Speaker B,I guess we all agree on 2 and E.
+delidata:b083a9b8:023,delidata,b083a9b8,23,Speaker A,That's gonna be my final answer
+delidata:b083a9b8:024,delidata,b083a9b8,24,Speaker B,Mine too.
+delidata:b083a9b8:025,delidata,b083a9b8,25,Speaker C,yeah agree
+delidata:b083a9b8:026,delidata,b083a9b8,26,Speaker C,mine to
+delidata:b083a9b8:027,delidata,b083a9b8,27,Speaker A,Speaker D? Still there?
+delidata:b083a9b8:028,delidata,b083a9b8,28,Speaker B,I guess Speaker D left.
+delidata:28a79969:001,delidata,28a79969,1,Speaker A,Hi there!
+delidata:28a79969:002,delidata,28a79969,2,Speaker A,Any ideas how to get this right?
+delidata:28a79969:003,delidata,28a79969,3,Speaker B,I thought that turning over 4 & E would either prove the rule or disprove it.
+delidata:28a79969:004,delidata,28a79969,4,Speaker C,"Hello all, my initial solution was to flip only the middle two cards (9 and E)"
+delidata:28a79969:005,delidata,28a79969,5,Speaker B,That would also be a good solution. Think I will change.
+delidata:28a79969:006,delidata,28a79969,6,Speaker A,"I am not sure, but turning 4, and E sounds easy... but not correct..."
+delidata:28a79969:007,delidata,28a79969,7,Speaker C,"You don't need to flip the 4, because it could only confirm the rule or be irrelevant. and the N is irrelevant no matter what."
+delidata:28a79969:008,delidata,28a79969,8,Speaker A,"yeah, I tend to agree with Speaker C, 9 and E"
+delidata:28a79969:009,delidata,28a79969,9,Speaker D,Right agree it is probably 9 and E
+delidata:28a79969:010,delidata,28a79969,10,Speaker C,"flipping 9 and E are the onyl two that could disprove it, by either showing a Vowel opposite 9, or a odd number opposite E."
+delidata:28a79969:011,delidata,28a79969,11,Speaker B,I also agree. I revised my solution to that.
+delidata:28a79969:012,delidata,28a79969,12,Speaker D,I also revised mine to show that
+delidata:28a79969:013,delidata,28a79969,13,Speaker A,I still feel like the instructions are missing something...
+delidata:28a79969:014,delidata,28a79969,14,Speaker C,"Well I'm glad everyone seems to agree, but does anyone what to try to argue for something else? We're supposed to do this for at least 5 minutes to satisfy the HIT."
+delidata:28a79969:015,delidata,28a79969,15,Speaker B,I don't think they are missing anything. 9 & E seem to be right.
+delidata:28a79969:016,delidata,28a79969,16,Speaker A,ok
+delidata:28a79969:017,delidata,28a79969,17,Speaker A,how we will know that 4 has vowel on the other side?
+delidata:28a79969:018,delidata,28a79969,18,Speaker C,"4 doesn't *have* to have a vowel on the other side. If it does, it follows the rule. But if it doesn't, the rule just doesn't apply."
+delidata:28a79969:019,delidata,28a79969,19,Speaker A,"oh, I get it know"
+delidata:28a79969:020,delidata,28a79969,20,Speaker A,took me awhile :D
+delidata:28a79969:021,delidata,28a79969,21,Speaker B,"We really won't, I guess. We just need to turn over the ones that would either disprove or prove the rule."
+delidata:28a79969:022,delidata,28a79969,22,Speaker B,"We could add 4 to our solution. There isn't a limit, but I think 9 & E are enough."
+delidata:28a79969:023,delidata,28a79969,23,Speaker A,"no, Speaker C is totally correct"
+delidata:28a79969:024,delidata,28a79969,24,Speaker B,I agree.
+delidata:28a79969:025,delidata,28a79969,25,Speaker C,A consonant could have an even or odd number and not contradict the rule. I think this is the one people are probably most tricked by.
+delidata:28a79969:026,delidata,28a79969,26,Speaker A,:D
+delidata:28a79969:027,delidata,28a79969,27,Speaker B,Then shall we submit.
+delidata:28a79969:028,delidata,28a79969,28,Speaker C,Good luck everyone!

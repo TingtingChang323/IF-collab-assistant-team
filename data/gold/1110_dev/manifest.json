@@ -1,0 +1,97 @@
+{
+  "run": "1110_dev",
+  "created": "2026-11-10",
+  "selection": {
+    "script": "scripts/data/select_dev_set.py",
+    "n": 150,
+    "min_len": 15,
+    "max_len": 35,
+    "exclude": [
+      "8e9390de",
+      "dca3b7c4"
+    ],
+    "rank_by": [
+      "consider_opposite",
+      "solution_summary",
+      "Probing"
+    ]
+  },
+  "n_utterances": 150,
+  "dialogues": [
+    {
+      "dataset": "delidata",
+      "dialogue_id": "9e1cd22c",
+      "source_id": "9e1cd22c-ea95-41b3-baea-4ff6be7295d6",
+      "task_context": "Wason card task; cards shown: E,5,R,4",
+      "n_participants": 4,
+      "n_selected": 33,
+      "n_utterances": 33
+    },
+    {
+      "dataset": "delidata",
+      "dialogue_id": "33d37870",
+      "source_id": "33d37870-8fcf-47be-9f20-46f0536284a3",
+      "task_context": "Wason card task; cards shown: 2,7,A,Z",
+      "n_participants": 3,
+      "n_selected": 31,
+      "n_utterances": 31
+    },
+    {
+      "dataset": "delidata",
+      "dialogue_id": "ba6d5c79",
+      "source_id": "ba6d5c79-d6ab-40e4-a819-4325060770cf",
+      "task_context": "Wason card task; cards shown: 2,9,P,U",
+      "n_participants": 3,
+      "n_selected": 33,
+      "n_utterances": 33
+    },
+    {
+      "dataset": "delidata",
+      "dialogue_id": "a8508d25",
+      "source_id": "a8508d25-d063-4908-a56b-a8debecfa1c3",
+      "task_context": "Wason card task; cards shown: R,U,7,4",
+      "n_participants": 4,
+      "n_selected": 29,
+      "n_utterances": 29
+    },
+    {
+      "dataset": "delidata",
+      "dialogue_id": "6663c4c8",
+      "source_id": "6663c4c8-563e-4b26-967e-2c72e8f00b70",
+      "task_context": "Wason card task; cards shown: 3,L,E,4",
+      "n_participants": 3,
+      "n_selected": 24,
+      "n_utterances": 35
+    }
+  ],
+  "annotations": {
+    "claude": {
+      "built": "2026-11-10",
+      "codebook_versions": [
+        "v1.2"
+      ],
+      "label_counts": {
+        "B1": 14,
+        "B2": 19,
+        "B3": 0,
+        "B4": 9,
+        "B5": 7
+      },
+      "n_none": 105
+    },
+    "ting": {
+      "built": "2026-11-10",
+      "codebook_versions": [
+        "v1.1"
+      ],
+      "label_counts": {
+        "B1": 17,
+        "B2": 14,
+        "B3": 2,
+        "B4": 18,
+        "B5": 5
+      },
+      "n_none": 102
+    }
+  }
+}

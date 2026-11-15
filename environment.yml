@@ -1,0 +1,17 @@
+name: if-collab
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pandas
+  - datasets
+  - scikit-learn
+  - pip:
+      - ollama
+      - fastapi
+      - uvicorn
+      - python-multipart
+      - pytest
+      - httpx
+      - -e .

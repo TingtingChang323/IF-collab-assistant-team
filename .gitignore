@@ -1,0 +1,18 @@
+# Local only
+document/
+data/sessions/
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.egg-info/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

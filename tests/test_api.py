@@ -1,0 +1,147 @@
+"""The API must keep private/ private, reject bad input, run one analysis at a time, and start Run 2 only after a valid review."""
+
+import io
+import json
+import threading
+
+import pytest
+from fastapi.testclient import TestClient
+
+from ifcollab.agent.session import Session
+from ifcollab.agent.tools import ToolBox
+from ifcollab.api import server
+from test_agent import FakeIdentifier
+
+CSV = b"speaker,text\nMaya,Hello\nDan,Hi Maya\nPriya,Why the 7?\n"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "SESSIONS_DIR", tmp_path)
+    monkeypatch.setattr(server, "manager", server.RunManager())
+    return TestClient(server.app)
+
+
+def create(client, content=CSV, reviewer="ting"):
+    return client.post("/api/sessions", files={"file": ("t.csv", io.BytesIO(content), "text/csv")},
+                       data={"task_context": "x", "reviewer": reviewer})
+
+
+def to_review(tmp_path, sid):
+    s = Session.load(sid, tmp_path)
+    box = ToolBox(s, identifier=FakeIdentifier())
+    for tool in (box.load_transcript, box.deidentify_transcript, box.identify_behaviors, box.request_human_review):
+        tool()
+    return s
+
+
+def export(s, human=None):
+    agent = s.store.read_labels("agent")
+    items = [{"utt_id": u, "agent_labels": [l["label"] for l in agent[u]["labels"]],
+              "human_labels": (human or {}).get(u, [l["label"] for l in agent[u]["labels"]]), "comment": ""} for u in agent]
+    return json.dumps({"session_id": s.id, "reviewer": "ting", "exported_at": "2026-11-12T10:00:00Z", "items": items})
+
+
+def test_behaviors_come_from_behaviors_json(client):
+    from ifcollab.domain import behaviors
+    assert [b["id"] for b in client.get("/api/behaviors").json()] == behaviors.ids()
+
+
+def test_samples_are_demo_csvs_only(client):
+    ids = [s["id"] for s in client.get("/api/samples").json()]
+    assert server.GUARDRAIL_DEMO in ids and len(ids) == 3
+    assert not any("1110_dev" in i for i in ids)  # the few-shot source is never a test input
+
+
+def test_unknown_sample_cannot_reach_other_files(client):
+    assert client.post("/api/sessions", data={"sample": "../../secrets", "reviewer": "ting"}).status_code == 400
+
+
+@pytest.mark.parametrize("content,reviewer,detail", [
+    (b"name,words\na,b\n", "ting", "columns"),
+    (b"speaker,text\nA,hi\nB,hello\n", "ting", "speakers"),
+    (b"speaker,text\n" + b"A,x\n" * 400000, "ting", "1 MB"),
+    (CSV, "../ting", "Reviewer"),
+    (CSV, "", "Reviewer"),
+])
+def test_bad_uploads_are_rejected_with_a_reason(client, content, reviewer, detail):
+    resp = create(client, content, reviewer)
+    assert resp.status_code in (400, 413) and detail in resp.json()["detail"]
+
+
+def test_second_run_is_refused_while_one_is_active(client, monkeypatch):
+    release, started = threading.Event(), threading.Event()
+
+    def slow(session, emit):
+        started.set()
+        release.wait(5)
+
+    monkeypatch.setattr(server, "run_agent", slow)
+    first, second = create(client).json()["id"], create(client).json()["id"]
+    assert client.post(f"/api/sessions/{first}/run").status_code == 200
+    started.wait(5)
+    assert client.post(f"/api/sessions/{second}/run").status_code == 409
+    release.set()
+
+
+def test_failure_reaches_the_client_and_run_can_be_retried(client, monkeypatch):
+    def broken(session, emit):
+        raise RuntimeError("model crashed")
+
+    monkeypatch.setattr(server, "run_agent", broken)
+    sid = create(client).json()["id"]
+    client.post(f"/api/sessions/{sid}/run")
+    assert "model crashed" in client.get(f"/api/sessions/{sid}/events").text
+    state = client.get(f"/api/sessions/{sid}").json()
+    assert state["run_status"] == "failed" and "model crashed" in state["error"]
+    assert client.post(f"/api/sessions/{sid}/run").status_code == 200
+
+
+def test_responses_never_include_private_data(client, tmp_path):
+    sid = create(client).json()["id"]
+    assert "Maya" not in client.get(f"/api/sessions/{sid}").text  # before de-identification: no transcript at all
+    to_review(tmp_path, sid)
+    assert (tmp_path / sid / "private" / "deid_map.json").exists()
+    body = client.get(f"/api/sessions/{sid}").text
+    assert "Maya" not in body and "Speaker A" in body
+
+
+def test_review_is_refused_before_labels_are_ready(client):
+    sid = create(client).json()["id"]
+    resp = client.post(f"/api/sessions/{sid}/review", content="{}")
+    assert resp.status_code == 400
+
+
+def test_invalid_review_is_rejected_with_errors_and_no_run_starts(client, tmp_path, monkeypatch):
+    started = []
+    monkeypatch.setattr(server, "run_agent", lambda s, e: started.append(1))
+    sid = create(client).json()["id"]
+    s = to_review(tmp_path, sid)
+    bad = json.loads(export(s))
+    bad["items"][0]["human_labels"] = ["B9"]
+    resp = client.post(f"/api/sessions/{sid}/review", content=json.dumps(bad))
+    assert resp.status_code == 400 and any("unknown labels" in e for e in resp.json()["detail"]["errors"])
+    assert not started and Session.load(sid, tmp_path).step == "AWAITING_REVIEW"
+
+
+def test_valid_review_saves_and_starts_run2(client, tmp_path, monkeypatch):
+    done = threading.Event()
+    monkeypatch.setattr(server, "run_agent", lambda s, e: done.set())
+    sid = create(client).json()["id"]
+    s = to_review(tmp_path, sid)
+    assert client.post(f"/api/sessions/{sid}/run").status_code == 409  # waiting for the human
+    resp = client.post(f"/api/sessions/{sid}/review", content=export(s))
+    assert resp.json() == {"status": "saved", "run": "running"} and done.wait(5)
+    state = client.get(f"/api/sessions/{sid}").json()
+    assert state["step"] == "REVIEWED" and state["diff"]["reviewer"] == "ting"
+    assert (tmp_path / sid / "labels" / "human.jsonl").exists()
+
+
+def test_report_is_unavailable_until_reported(client):
+    sid = create(client).json()["id"]
+    assert client.get(f"/api/sessions/{sid}/report.html").status_code == 409
+
+
+def test_invalid_session_ids_return_404(client):
+    assert client.get("/api/sessions/nope").status_code == 404
+    assert client.get("/api/sessions/a..b").status_code == 404
