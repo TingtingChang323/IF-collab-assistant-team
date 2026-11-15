@@ -1,7 +1,7 @@
-# Collaborative Discussion Behavior Codebook (v1.2)
+# Collaborative Discussion Behavior Codebook (v1.3)
 
 Project: Supporting Interthinking in Group Discussion (CMU Heinz, Intro to AI, Group 2; client: Interactivity Foundation)
-Version: v1.2 draft, 2026-11-10 (v1.1: added Section 5, Output format; v1.2: context = full preceding history; group-function reading; new rules B1-C6, B2-C7, B4-C7, B4-N7; revised B5-C5, B5-N2, B2-N3)
+Version: v1.3 draft, 2026-11-15 (v1.1: added Section 5, Output format; v1.2: context = full preceding history; group-function reading; new rules B1-C6, B2-C7, B4-C7, B4-N7; revised B5-C5, B5-N2, B2-N3; v1.3: new B2 and B4 core tests and definitions, new rule B4-C8, B2 vs B3 example)
 Readers: (1) an LLM that labels utterances, (2) human annotators building the gold set.
 
 ---
@@ -61,12 +61,12 @@ Readers: (1) an LLM that labels utterances, (2) human annotators building the go
 
 ## 2. Quick reference
 
-| Label | Name | Core test (all parts must be true) | Most common confusion |
+| Label | Name | Core test | Most common confusion |
 | --- | --- | --- | --- |
 | B1 | Building on Ideas | Refers to another speaker's idea AND adds something new to it | Plain agreement, pure paraphrase (B3) |
-| B2 | Curious Questioning | Asks others for input AND a good answer needs their reasoning, view, or a possibility, or the question clarifies the problem or task for the group | Procedural, simple-fact, or leading questions; meaning checks (B3) |
+| B2 | Curious Questioning | Asks questions to understand others' ideas, invite reasoning or perspectives, explore possibilities, or clarify the group's problem or task | Procedural, simple-fact, or leading questions; meaning checks (B3) |
 | B3 | Listening to Understand | Targets the meaning of another speaker's specific contribution AND restates it or asks what it means | Backchannels ("ok", "I see"); asking for reasons (B2) |
-| B4 | Navigating Complexity | Holds more than one consideration in view: multiple views, a trade-off, a condition, or uncertainty with a reason | Bare "I don't know"; polite hedges ("I think", "maybe"); a plain proposal or single line of reasoning |
+| B4 | Navigating Complexity | Explores multiple perspectives, trade-offs, conditions, or reasons for uncertainty, even if the final decision stays the same | Bare "I don't know"; polite hedges ("I think", "maybe"); a plain proposal or single line of reasoning |
 | B5 | Inclusive Participation | Main purpose is to bring a group member's voice into the discussion | Assigning tasks; general content questions to everyone with no decision at stake (B2) |
 
 ---
@@ -112,7 +112,7 @@ Readers: (1) an LLM that labels utterances, (2) human annotators building the go
 ### B2. Curious Questioning
 
 - **Label:** `B2`
-- **Definition:** The speaker asks a genuine, open question that invites others to share their views, reasons, explanations, or new possibilities, without a fixed answer already in mind.
+- **Definition:** The speaker asks questions to understand others' ideas, invite reasoning or perspectives, explore possibilities, or help clarify the group's problem or task.
 - **Core test:**
     - **Request:** the utterance asks others for input (a question, or a request that works like one).
     - **Openness:** a good answer needs the other person's thinking (a reason, a view, or a possibility), not just yes/no, a fact, or a logistics decision; or the question helps the group clarify the problem or task so the discussion can move forward (B2-C7).
@@ -181,7 +181,7 @@ Readers: (1) an LLM that labels utterances, (2) human annotators building the go
 ### B4. Navigating Complexity
 
 - **Label:** `B4`
-- **Definition:** The speaker engages with the complexity of an issue by acknowledging uncertainty, multiple legitimate perspectives, trade-offs, or conditions, rather than treating it as having one obvious answer.
+- **Definition:** The speaker explores multiple perspectives, trade-offs, conditions, or reasons for uncertainty, even if the final decision stays the same.
 - **Core test:** the utterance shows at least one of these:
     - **Differentiation:** two or more views, options, or interpretations are treated as worth taking seriously.
     - **Integration:** a trade-off, condition, or synthesis connects different considerations.
@@ -194,6 +194,7 @@ Readers: (1) an LLM that labels utterances, (2) human annotators building the go
     - **B4-C5.** Revises their own position and gives the reason ("I said only A before, but Speaker B's point about the 7 changes my mind.").
     - **B4-C6.** Combines conflicting views into a reframed position ("Maybe you're both right: X works in case 1 and Y in case 2.").
     - **B4-C7.** Reasons through how an option would play out by stating a condition and what it would mean for the answer ("If the 7 has a vowel on the other side, it doesn't follow the rule.").
+    - **B4-C8.** Considers two or more possible outcomes, even if all lead to the same answer.
 - **Does not count:**
     - **B4-N1.** A bare "I don't know", "No idea", or "I'm confused" with no reason or exploration.
     - **B4-N2.** Hedge words that only soften a single position ("I think it's A", "Maybe A?").
@@ -255,8 +256,8 @@ Readers: (1) an LLM that labels utterances, (2) human annotators building the go
     - Restates and then adds something new: B3 and B1.
     - Adds something new without restating: B1.
 - **B2 vs B3**
-    - Asks what someone meant: B3.
-    - Asks for reasons, views, or possibilities: B2.
+    - Asks what someone meant: B3. For example, after "We should use a more flexible approach.": "What do you mean by 'flexible'?" is B3; "How would a more flexible approach help us handle unexpected changes?" is B2.
+    - Asks for reasons, implications, views, or possibilities: B2.
     - Asks both ("What do you mean, and why?"): B2 and B3.
     - Clarifies what a specific speaker meant: B3. Clarifies the task or problem for the group: B2.
 - **B2 vs B5**
