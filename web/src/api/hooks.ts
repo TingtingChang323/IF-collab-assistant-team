@@ -1,12 +1,13 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, postJson } from "./client";
-import type { Behavior, Health, ReviewExport, ReviewResponse, RunEvent, Sample, Session, SessionSummary, Step } from "./types";
+import type { Behavior, Codebook, Health, ReviewExport, ReviewResponse, RunEvent, Sample, Session, SessionSummary, Step } from "./types";
 
 const keys = {
   health: ["health"] as const,
   behaviors: ["behaviors"] as const,
   samples: ["samples"] as const,
+  codebook: ["codebook"] as const,
   sessions: ["sessions"] as const,
   session: (id: string) => ["session", id] as const,
 };
@@ -23,6 +24,9 @@ export function useBehaviors() {
   const list = query.data ?? [];
   return { ...query, list, byId: new Map(list.map((b) => [b.id, b])) };
 }
+
+export const useCodebook = () =>
+  useQuery({ queryKey: keys.codebook, queryFn: () => api<Codebook>("/api/codebook"), staleTime: Infinity });
 
 export const useSamples = () =>
   useQuery({ queryKey: keys.samples, queryFn: () => api<Sample[]>("/api/samples"), staleTime: Infinity });

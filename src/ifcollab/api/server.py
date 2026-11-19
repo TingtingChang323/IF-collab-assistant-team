@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from ifcollab.agent.loop import current_run, run_agent
 from ifcollab.agent.session import Session
 from ifcollab.config import DEMO_DIR, GOLD_DIR, MODEL, SESSIONS_DIR, WEB_DIR
-from ifcollab.domain import behaviors
+from ifcollab.domain import behaviors, codebook
 from ifcollab.services.validation import validate_transcript
 from ifcollab.store import summaries
 
@@ -147,6 +147,12 @@ def health() -> dict:
 @app.get("/api/behaviors")
 def get_behaviors() -> list[dict]:
     return [{"id": b.id, "name": b.name, "color": b.color, "color_dark": b.color_dark} for b in behaviors.behaviors()]
+
+
+@app.get("/api/codebook")
+def get_codebook() -> dict:
+    """The codebook as written (rendered as Markdown without raw HTML), with its version and rule texts by id."""
+    return {"version": codebook.version(), "markdown": codebook.text(), "rules": codebook.rule_texts()}
 
 
 @app.get("/api/samples")

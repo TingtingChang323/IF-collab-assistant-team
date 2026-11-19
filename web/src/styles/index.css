@@ -68,3 +68,38 @@
   * { @apply border-border; }
   body { @apply bg-background text-foreground font-sans antialiased; }
 }
+
+/* Codebook Markdown: scoped typography (no plugin), using the same tokens. */
+@layer components {
+  .codebook { @apply text-sm leading-relaxed; }
+  .codebook h1 { @apply mb-2 text-xl font-bold; }
+  .codebook h2 { @apply mt-8 mb-2 scroll-mt-16 border-b pb-1 text-lg font-semibold; }
+  .codebook h3 { @apply mt-6 mb-2 scroll-mt-16 text-base font-semibold; }
+  .codebook p { @apply my-2; }
+  .codebook ul, .codebook ol { @apply my-2 pl-5; }
+  .codebook ul { @apply list-disc; }
+  .codebook ol { @apply list-decimal; }
+  .codebook li { @apply my-1 scroll-mt-16 rounded-sm; }
+  .codebook li[data-rule] { @apply -ml-1 px-1; }
+  .codebook code { @apply rounded bg-muted px-1 py-px text-[0.9em]; }
+  .codebook pre { @apply my-3 overflow-x-auto rounded-md bg-muted p-3 text-xs; }
+  .codebook pre code { @apply bg-transparent p-0; }
+  .codebook hr { @apply my-6; }
+  .codebook table { @apply my-3 block overflow-x-auto text-xs; border-collapse: collapse; }
+  .codebook th, .codebook td { @apply border px-2 py-1 text-left align-top; }
+  .codebook th { @apply bg-muted font-semibold; }
+}
+
+@keyframes anchor-flash {
+  from { background-color: var(--highlight); }
+  to { background-color: transparent; }
+}
+.anchor-flash { animation: anchor-flash 2.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anchor-flash { animation: none; background-color: var(--highlight); }
+}
+
+/* While the codebook panel is open on a wide screen, the page makes room for it instead of hiding behind it. */
+@media (min-width: 64rem) {
+  .sheet-open main { max-width: none; padding-right: 31rem; }
+}

@@ -1,7 +1,10 @@
-import { useCallback, useState } from "react";
-import { useBehaviors, useSubmitReview } from "@/api/hooks";
+import { BookOpen } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { useBehaviors, useCodebook, useSubmitReview } from "@/api/hooks";
 import type { Session } from "@/api/types";
 import { BehaviorChip } from "@/components/BehaviorChip";
+import { CodebookSheet, type RuleRequest } from "@/components/CodebookSheet";
+import { RuleLinkContext } from "@/components/RuleText";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -24,6 +27,15 @@ export function ReviewTab({ session, onRunStarted }: { session: Session; onRunSt
   const submit = useSubmitReview(session.id);
   const [state, setState] = useState<ReviewState>(() => initialReviewState(session, loadDraft(session.id)));
   const [filter, setFilter] = useState<ReviewFilter>("all");
+  const codebook = useCodebook();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [rule, setRule] = useState<RuleRequest | null>(null);
+  const openRule = useCallback((id: string) => {
+    setRule((r) => ({ id, n: (r?.n ?? 0) + 1 }));
+    setSheetOpen(true);
+  }, []);
+  const ruleLinks = useMemo(() => ({ known: new Set(Object.keys(codebook.data?.rules ?? {})), open: openRule }),
+    [codebook.data, openRule]);
 
   const update = useCallback((uttId: string, entry: ReviewEntry) => {
     setState((prev) => {
@@ -54,16 +66,20 @@ export function ReviewTab({ session, onRunStarted }: { session: Session; onRunSt
           <span className="text-sm text-muted-foreground" aria-live="polite">
             {counts.changed} changed · {counts.commented} commented · {counts.total} utterances
           </span>
+          <Button size="sm" className="ml-auto" aria-pressed={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>
+            <BookOpen aria-hidden />Codebook
+          </Button>
         </div>
         <div className="flex flex-wrap gap-1.5">{behaviors.list.map((b) => <BehaviorChip key={b.id} behavior={b} />)}</div>
       </div>
       {submit.error && <Alert className="mb-2">{submit.error.message}</Alert>}
-      <div>
+      <RuleLinkContext.Provider value={ruleLinks}>
         {session.transcript.filter((u) => matchesFilter(filter, agent, state, u.utt_id)).map((u) => (
           <ReviewRow key={u.utt_id} utterance={u} record={agent[u.utt_id]} failed={u.utt_id in session.failures}
             entry={state[u.utt_id]!} behaviors={behaviors.list} order={order} onChange={update} />
         ))}
-      </div>
+      </RuleLinkContext.Provider>
+      <CodebookSheet open={sheetOpen} onOpenChange={setSheetOpen} request={rule} onOpenRule={openRule} />
     </Card>
   );
 }

@@ -214,3 +214,11 @@ def test_rerun_starts_fresh_from_the_same_upload_and_keeps_the_original(client, 
     assert c.step == "UPLOADED" and c.state["parent"] == sid and c.state["title"] == "t (re-run)"
     assert [u["text"] for u in c.raw_utterances()] == [u["text"] for u in p.raw_utterances()]
     assert c.state["task_context"] == p.state["task_context"] and p.step == "AWAITING_REVIEW"
+
+
+def test_codebook_rules_match_the_ids_the_labeler_validates_against(client):
+    from ifcollab.domain import codebook
+    body = client.get("/api/codebook").json()
+    assert body["version"] == codebook.version()
+    assert set(body["rules"]) == codebook.rule_ids()  # every rule id an AI label can cite can be opened in the page
+    assert {"R8", "B1-C1", "B5-N1"} <= set(body["rules"])

@@ -15,6 +15,13 @@ export interface Sample {
   task_context: string;
 }
 
+export interface Codebook {
+  version: string;
+  markdown: string;
+  /** rule id → rule text, e.g. "B1-C1" → "Adds a new reason…" */
+  rules: Record<string, string>;
+}
+
 export interface Health {
   ready: boolean;
   model: string;

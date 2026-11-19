@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { Behavior, BehaviorId, LabelRecord, Utterance } from "@/api/types";
 import { BehaviorChip, behaviorColorVars, MutedChip } from "@/components/BehaviorChip";
 import { HighlightedText } from "@/components/HighlightedText";
+import { RuleText } from "@/components/RuleText";
 import { labelsOf, sameLabels, toggleLabel, type ReviewEntry } from "@/lib/review";
 import { cn } from "@/lib/utils";
 
@@ -38,11 +39,11 @@ export const ReviewRow = memo(function ReviewRow({ utterance: u, record, failed,
         {record && (
           <details className="mt-1 text-sm text-muted-foreground">
             <summary className="cursor-pointer">AI reasoning</summary>
-            {record.rationale && <p className="mt-1">{record.rationale}</p>}
+            {record.rationale && <p className="mt-1"><RuleText text={record.rationale} /></p>}
             {record.labels.map((l) => (
-              <p key={l.label} className="mt-1">{nameOf(l.label)}: rule {l.rules.join(", ")}; evidence “{l.evidence}”</p>
+              <p key={l.label} className="mt-1">{nameOf(l.label)}: rule <RuleText text={l.rules.join(", ")} />; evidence “{l.evidence}”</p>
             ))}
-            {record.none_rule && <p className="mt-1">None rule: {record.none_rule}</p>}
+            {record.none_rule && <p className="mt-1">None rule: <RuleText text={record.none_rule} /></p>}
           </details>
         )}
       </div>

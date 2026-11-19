@@ -53,8 +53,7 @@ export function NewAnalysis() {
   const error = formError || create.error?.message || samples.error?.message;
   return (
     <Card>
-      <CardHeader title="New analysis"
-        description="The agent proposes behavior labels, you review them, and the agent writes the coaching report from your labels. Everything runs on this computer." />
+      <CardHeader title="Collaborative Behavior Assessment" />
       <form onSubmit={submit} className="space-y-4">
         <Segmented label="Discussion source" value={source} options={SOURCES} onChange={changeSource} />
         {source === "sample" ? (

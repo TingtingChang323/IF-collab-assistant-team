@@ -49,3 +49,20 @@ export function DrawerContent({ title, children }: { title: string; children: Re
     </D.Portal>
   );
 }
+
+/** A non-modal panel on the right: the page behind it stays usable (e.g. reviewing while reading rules). */
+export function SheetContent({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <D.Portal>
+      <D.Content onInteractOutside={(e) => e.preventDefault()}
+        className="fixed inset-y-0 right-0 z-30 flex w-[30rem] max-w-full flex-col border-l bg-card shadow-xl focus:outline-none">
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+          <D.Title className="text-base font-semibold">{title}</D.Title>
+          <D.Close aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-muted"><X className="size-4" /></D.Close>
+        </div>
+        <D.Description className="sr-only">Codebook rules</D.Description>
+        {children}
+      </D.Content>
+    </D.Portal>
+  );
+}

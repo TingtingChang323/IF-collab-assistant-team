@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { CodebookPage } from "@/pages/CodebookPage";
 import { NewAnalysis } from "@/pages/NewAnalysis";
 import { SessionRoute } from "@/pages/session/SessionPage";
 
@@ -9,6 +10,7 @@ export function App() {
       <Route element={<AppShell />}>
         <Route path="/new" element={<NewAnalysis />} />
         <Route path="/sessions/:id" element={<SessionRoute />} />
+        <Route path="/codebook" element={<CodebookPage />} />
         <Route path="*" element={<Navigate to="/new" replace />} />
       </Route>
     </Routes>
