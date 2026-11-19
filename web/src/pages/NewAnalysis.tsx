@@ -18,6 +18,7 @@ export function NewAnalysis() {
   const [sampleId, setSampleId] = useState<string>();
   const [file, setFile] = useState<File | null>(null);
   const [task, setTask] = useState<string>();
+  const [title, setTitle] = useState("");
   const [reviewer, setReviewer] = useState("");
   const [guardrails, setGuardrails] = useState(true);
   const [formError, setFormError] = useState("");
@@ -42,6 +43,7 @@ export function NewAnalysis() {
       if (!file) return setFormError("Choose a CSV file first.");
       form.append("file", file);
     }
+    form.append("title", title);
     form.append("task_context", taskValue);
     form.append("reviewer", reviewer);
     form.append("guardrails", String(guardrails));
@@ -51,7 +53,8 @@ export function NewAnalysis() {
   const error = formError || create.error?.message || samples.error?.message;
   return (
     <Card>
-      <CardHeader title="Choose a discussion" />
+      <CardHeader title="New analysis"
+        description="The agent proposes behavior labels, you review them, and the agent writes the coaching report from your labels. Everything runs on this computer." />
       <form onSubmit={submit} className="space-y-4">
         <Segmented label="Discussion source" value={source} options={SOURCES} onChange={changeSource} />
         {source === "sample" ? (
@@ -65,6 +68,10 @@ export function NewAnalysis() {
             <Input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </Field>
         )}
+        <Field label="Title" hint="Shown in the analysis list. Leave empty to use the sample or file name.">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="off"
+            placeholder={source === "sample" ? sample?.name : file?.name.replace(/\.csv$/i, "")} />
+        </Field>
         <Field label="Task description">
           <Textarea rows={2} value={taskValue} onChange={(e) => setTask(e.target.value)}
             placeholder="What is the group discussing or trying to decide?" />

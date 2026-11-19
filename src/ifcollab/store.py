@@ -13,6 +13,7 @@ Session layout (data/sessions/<id>/):
 import json
 import os
 import re
+import shutil
 import uuid
 from pathlib import Path
 
@@ -117,6 +118,9 @@ class SessionStore:
         _write_atomic(self.dir / "report.md", markdown)
         _write_atomic(self.dir / "report.html", html)
 
+    def delete(self) -> None:
+        shutil.rmtree(self.dir)
+
 
 def read_gold(run: str, annotator: str) -> dict[str, dict]:
     return {r["utt_id"]: r for r in _read_jsonl(config.GOLD_DIR / Path(run).name / "annotations" / f"{Path(annotator).name}.jsonl")}
@@ -125,3 +129,18 @@ def read_gold(run: str, annotator: str) -> dict[str, dict]:
 def session_ids(root: Path | None = None) -> list[str]:
     root = root or config.SESSIONS_DIR
     return sorted(p.name for p in root.iterdir() if (p / "session.json").exists()) if root.exists() else []
+
+
+SUMMARY_FIELDS = ("id", "title", "parent", "created", "source", "step", "run_status", "guardrails", "n_utterances")
+
+
+def summaries(root: Path | None = None) -> list[dict]:
+    """The session list, newest first: only SUMMARY_FIELDS of each session.json, nothing from private/.
+    Sessions made before titles existed use their source as the title."""
+    out = []
+    for sid in session_ids(root):
+        state = SessionStore(sid, root).read_state()
+        row = {k: state.get(k) for k in SUMMARY_FIELDS}
+        row["title"] = row["title"] or state["source"]
+        out.append(row)
+    return sorted(out, key=lambda r: r["created"], reverse=True)

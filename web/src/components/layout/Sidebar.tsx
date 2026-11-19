@@ -1,0 +1,34 @@
+import { Plus, Search } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { HealthDot } from "./HealthDot";
+import { SessionList } from "./SessionList";
+
+/** `onNavigate` closes the mobile drawer after a link is followed. */
+export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+  const [query, setQuery] = useState("");
+  return (
+    <div className="flex h-full flex-col">
+      <div className="space-y-3 p-3">
+        <Link to="/new" onClick={onNavigate} className="block px-1 text-sm leading-tight font-bold">Discussion Behavior Assistant</Link>
+        <Link to="/new" onClick={onNavigate} className={cn(buttonVariants({ variant: "primary" }), "w-full")}>
+          <Plus aria-hidden />New analysis
+        </Link>
+        <label className="relative block">
+          <span className="sr-only">Search analyses</span>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search"
+            className="h-8 w-full rounded-md border bg-background pr-2 pl-8 text-sm focus-visible:outline-2 focus-visible:outline-primary" />
+        </label>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-3">
+        <SessionList query={query} onNavigate={onNavigate} />
+      </div>
+      <div className="border-t p-3 text-xs">
+        <HealthDot />
+      </div>
+    </div>
+  );
+}

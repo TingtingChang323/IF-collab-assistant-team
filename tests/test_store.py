@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from ifcollab.store import SessionStore
+from ifcollab.store import SUMMARY_FIELDS, SessionStore, summaries
 
 ROWS = [{"utt_id": "s:001", "dialogue_id": "007", "turn": 1, "speaker": "Speaker A", "text": "NA"},
         {"utt_id": "s:002", "dialogue_id": "007", "turn": 2, "speaker": "Speaker B", "text": ""}]
@@ -53,3 +53,12 @@ def test_state_round_trip_and_events_append(tmp_path):
     s.append_event({"tool": "b"})
     assert SessionStore(s.id, tmp_path).read_state() == {"step": "UPLOADED"}
     assert [e["tool"] for e in s.read_events()] == ["a", "b"]
+
+
+def test_summaries_expose_only_listed_fields_and_fall_back_to_source_for_old_sessions(tmp_path):
+    s = SessionStore.new(tmp_path)
+    s.write_state({"id": s.id, "created": "2026-11-01T00:00:00", "source": "sample:abc", "step": "REPORTED",
+                   "run_status": "completed", "guardrails": True, "n_utterances": 3, "task_context": "secret task"})
+    s.write_private("upload.json", "[]")
+    [row] = summaries(tmp_path)
+    assert set(row) == set(SUMMARY_FIELDS) and row["title"] == "sample:abc" and row["parent"] is None

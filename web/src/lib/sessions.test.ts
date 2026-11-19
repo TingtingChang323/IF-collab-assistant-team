@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { groupByDate, matchesSearch, statusOf } from "./sessions";
+
+describe("statusOf", () => {
+  it("shows a failure even at a resting step, so a broken run is never mistaken for one awaiting review", () => {
+    expect(statusOf({ step: "AWAITING_REVIEW", run_status: "failed" }).label).toBe("Failed");
+  });
+
+  it("asks for the coach's action only when the run has stopped at review", () => {
+    expect(statusOf({ step: "AWAITING_REVIEW", run_status: "completed" }).tone).toBe("action");
+    expect(statusOf({ step: "IDENTIFIED", run_status: "running" }).label).toBe("Running");
+    expect(statusOf({ step: "REPORTED", run_status: "completed" }).label).toBe("Report ready");
+  });
+});
+
+describe("groupByDate", () => {
+  const now = new Date(2026, 10, 19, 9, 0); // local time, like the sidebar
+  const at = (d: number, h = 12) => ({ created: new Date(2026, 10, d, h).toISOString() });
+
+  it("splits on local calendar days, not 24-hour windows", () => {
+    const groups = groupByDate([at(19, 1), at(18, 23), at(13), at(12, 23)], now);
+    expect(groups.map((g) => [g.group, g.items.length])).toEqual([["Today", 1], ["This week", 2], ["Older", 1]]);
+  });
+
+  it("drops empty groups so the sidebar shows no bare headings", () => {
+    expect(groupByDate([at(1)], now).map((g) => g.group)).toEqual(["Older"]);
+  });
+});
+
+it("search matches title or source, ignoring case", () => {
+  const s = { title: "Week 3 group", source: "sample:28a79969" };
+  expect(matchesSearch(s, "WEEK")).toBe(true);
+  expect(matchesSearch(s, "28a7")).toBe(true);
+  expect(matchesSearch(s, "week 4")).toBe(false);
+});

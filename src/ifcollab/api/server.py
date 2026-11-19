@@ -10,19 +10,23 @@ import json
 import logging
 import re
 import threading
+from pathlib import Path
 
 import ollama
 import pandas as pd
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from pydantic import BaseModel
 
 from ifcollab.agent.loop import current_run, run_agent
 from ifcollab.agent.session import Session
 from ifcollab.config import DEMO_DIR, GOLD_DIR, MODEL, SESSIONS_DIR, WEB_DIR
 from ifcollab.domain import behaviors
 from ifcollab.services.validation import validate_transcript
+from ifcollab.store import summaries
 
 MAX_UPLOAD_BYTES = 1_000_000
+MAX_TITLE = 120
 DEMO_RUN = "1112_demo"
 GUARDRAIL_DEMO = "guardrail_demo"
 GUARDRAIL_TASK = "Group discussion: should the city close downtown streets to cars on weekends?"
@@ -112,11 +116,16 @@ def _parse_upload(raw: bytes) -> list[dict]:
     return df[["speaker", "text"]].to_dict("records")
 
 
+def _live_status(state: dict) -> dict:
+    """A session saved as running whose run is not active was cut off by a server stop: report it as failed."""
+    if state["run_status"] == "running" and manager.active != state["id"]:
+        return {**state, "run_status": "failed", "error": "The server stopped during this analysis. Press Continue to resume."}
+    return state
+
+
 def _public(session: Session) -> dict:
     """What the page may see: state, the de-identified transcript, and labels. Never private/."""
-    state = dict(session.state)
-    if state["run_status"] == "running" and manager.active != session.id:
-        state.update(run_status="failed", error="The server stopped during this analysis. Press Continue to resume.")
+    state = _live_status(dict(session.state))
     state.pop("export_file", None)
     store = session.store
     state["transcript"] = store.read_transcript().reset_index().to_dict("records") if session.at_least("DEIDENTIFIED") else []
@@ -145,9 +154,22 @@ def samples() -> list[dict]:
     return _samples()
 
 
+@app.get("/api/sessions")
+def list_sessions() -> list[dict]:
+    return [_live_status(s) for s in summaries(SESSIONS_DIR)]
+
+
+def _title(title: str) -> str:
+    title = title.strip()
+    if len(title) > MAX_TITLE:
+        raise HTTPException(400, f"The title is longer than {MAX_TITLE} characters.")
+    return title
+
+
 @app.post("/api/sessions")
 async def create_session(sample: str | None = Form(None), file: UploadFile | None = File(None), task_context: str = Form(""),
-                         reviewer: str = Form(""), guardrails_on: bool = Form(True, alias="guardrails")) -> dict:
+                         reviewer: str = Form(""), guardrails_on: bool = Form(True, alias="guardrails"),
+                         title: str = Form("")) -> dict:
     if bool(sample) == bool(file):
         raise HTTPException(400, "Choose either a sample or a CSV file.")
     reviewer = reviewer.strip().lower()
@@ -155,14 +177,49 @@ async def create_session(sample: str | None = Form(None), file: UploadFile | Non
         raise HTTPException(400, "Reviewer name must be one simple word (letters, digits, _).")
     if sample:
         rows, default_task = _sample_rows(sample)
-        source = f"sample:{sample}"
+        source, default_title = f"sample:{sample}", next(s["name"] for s in _samples() if s["id"] == sample)
     else:
         rows, default_task = _parse_upload(await file.read()), ""
-        source = f"upload:{file.filename}"
+        source, default_title = f"upload:{file.filename}", Path(file.filename or "upload").stem
     if errors := validate_transcript(rows):
         raise HTTPException(400, "; ".join(errors))
-    session = Session.create(rows, task_context.strip() or default_task, guardrails_on, source, reviewer, SESSIONS_DIR)
+    session = Session.create(rows, task_context.strip() or default_task, guardrails_on, source, reviewer, SESSIONS_DIR,
+                             title=_title(title) or default_title[:MAX_TITLE])
     return {"id": session.id}
+
+
+class SessionPatch(BaseModel):
+    title: str
+
+
+@app.patch("/api/sessions/{sid}")
+def rename_session(sid: str, patch: SessionPatch) -> dict:
+    session = _load(sid)
+    if not (title := _title(patch.title)):
+        raise HTTPException(400, "The title cannot be empty.")
+    session.state["title"] = title
+    session.save()
+    return {"id": sid, "title": title}
+
+
+@app.delete("/api/sessions/{sid}")
+def delete_session(sid: str) -> dict:
+    session = _load(sid)
+    if manager.active == sid:
+        raise HTTPException(409, "This analysis is running. Wait for it to finish before deleting it.")
+    session.store.delete()
+    manager.events.pop(sid, None)
+    return {"deleted": sid}
+
+
+@app.post("/api/sessions/{sid}/rerun")
+def rerun_session(sid: str) -> dict:
+    """A new session from the same upload, analyzed with the current model and codebook. The original is kept."""
+    parent = _load(sid)
+    s = parent.state
+    child = Session.create(parent.raw_utterances(), s["task_context"], s["guardrails"], s["source"], s["reviewer"],
+                           SESSIONS_DIR, title=f"{s.get('title') or s['source']} (re-run)"[:MAX_TITLE], parent=sid)
+    return {"id": child.id}
 
 
 @app.post("/api/sessions/{sid}/run")

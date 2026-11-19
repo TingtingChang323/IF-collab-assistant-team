@@ -46,14 +46,16 @@ class Session:
 
     @classmethod
     def create(cls, utterances: list[dict], task_context: str, guardrails: bool, source: str,
-               reviewer: str = "", root: Path | None = None) -> "Session":
-        """`utterances` need speaker and text. The raw rows (with real names) go only to private/."""
+               reviewer: str = "", root: Path | None = None, *, title: str = "", parent: str | None = None) -> "Session":
+        """`utterances` need speaker and text. The raw rows (with real names) go only to private/.
+        `parent`: the session this one re-runs, if any."""
         store = SessionStore.new(root)
         rows = [{"utt_id": f"{store.id}:{i:03d}", "dialogue_id": store.id, "turn": i,
                  "speaker": str(u["speaker"]).strip(), "text": str(u["text"]).strip()} for i, u in enumerate(utterances, 1)]
         store.write_private("upload.json", json.dumps(rows, ensure_ascii=False))
         session = cls(store, {
-            "id": store.id, "created": datetime.now(timezone.utc).isoformat(), "source": source, "step": "UPLOADED",
+            "id": store.id, "title": title.strip() or source, "parent": parent,
+            "created": datetime.now(timezone.utc).isoformat(), "source": source, "step": "UPLOADED",
             "run_status": "idle", "error": None, "guardrails": guardrails, "task_context": task_context,
             "reviewer": reviewer.strip().lower(), "agent_name": annotator_name(MODEL), "n_utterances": len(rows),
             "versions": None, "failures": {}, "revisions": {}, "metrics": None, "report_sections": None,

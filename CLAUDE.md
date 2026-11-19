@@ -65,7 +65,7 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 ## Data format
 - Labeling output (LLM and human): JSON per utterance, defined in codebook Section 5 (`utt_id`, `labels[{label, rules, evidence, responds_to}]`, `none_rule`, `rationale`)
 - Gold runs: `utterances.csv` + `annotations/<annotator>.jsonl` joined on `utt_id`; `labeled_<annotator>.csv` (B1–B5 0/1) is derived by code
-- Web session (`data/sessions/<id>/`): `session.json` (step, versions, reviewer), `transcript.csv` (de-identified), `labels/agent|human|final.jsonl`, `review/export_*.json` + `diff.json`, `events.jsonl`, `report.md|html`. Real names and the raw upload stay in `private/` and are never returned by the API
+- Web session (`data/sessions/<id>/`): `session.json` (step, versions, reviewer, `title`, `parent` = id of the session it re-runs or null; listed by `store.summaries`, only `SUMMARY_FIELDS` leave the server), `transcript.csv` (de-identified), `labels/agent|human|final.jsonl`, `review/export_*.json` + `diff.json`, `events.jsonl`, `report.md|html`. Real names and the raw upload stay in `private/` and are never returned by the API
 - Code checks every label: `evidence` must be a verbatim substring of the target; `responds_to` must be an earlier utterance
 - Human annotations: `label` required; `rules`, `evidence`, `rationale` optional (validated only when filled). Agreement (kappa) is computed on B1–B5 0/1 only
 

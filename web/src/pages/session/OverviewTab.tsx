@@ -1,54 +1,46 @@
-import { type LiveRun, useRunSession } from "@/api/hooks";
+import { useBehaviors } from "@/api/hooks";
 import type { Session } from "@/api/types";
-import { StageStepper } from "@/components/StageStepper";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { BehaviorChip } from "@/components/BehaviorChip";
 import { Card, CardHeader } from "@/components/ui/card";
-import { RESTING_STEPS, STATUS_TEXT } from "@/lib/stages";
 
-interface OverviewProps {
-  session: Session;
-  live: LiveRun;
-  onRunStarted: () => void;
-}
-
-/** Stage strip and one plain-language status line. Tool calls go to the server terminal and events.jsonl. */
-export function OverviewTab({ session, live, onRunStarted }: OverviewProps) {
-  const run = useRunSession(session.id);
-  const running = session.run_status === "running";
-  const failed = session.run_status === "failed";
-  const step = running && live.step ? live.step : session.step;
-  const status = running || RESTING_STEPS.has(step) ? STATUS_TEXT[step] : "";
-  const canRun = !running && session.next_run !== null;
-
+export function OverviewTab({ session }: { session: Session }) {
+  const behaviors = useBehaviors();
+  const m = session.metrics;
   return (
-    <Card>
-      <CardHeader title="Analysis progress" description={session.task_context} />
-      <div className="space-y-4">
-        {!session.guardrails && <Alert variant="warning">Guardrails are off for this analysis.</Alert>}
-        <StageStepper step={step} />
-        <p className="text-muted-foreground" aria-live="polite">{status}</p>
-        {running && live.progress && (
-          <div>
-            <div className="mb-1 flex justify-between text-sm">
-              <span>Utterances checked</span>
-              <span className="tabular-nums">{live.progress.done} / {live.progress.total}</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded bg-muted" role="progressbar" aria-label="Utterances checked"
-              aria-valuemin={0} aria-valuemax={live.progress.total} aria-valuenow={live.progress.done}>
-              <div className="h-full bg-primary transition-[width] duration-200"
-                style={{ width: `${(100 * live.progress.done) / live.progress.total}%` }} />
-            </div>
-          </div>
+    <div className="space-y-4">
+      <Card>
+        <CardHeader title="Discussion" />
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
+          <dt className="text-muted-foreground">Task</dt>
+          <dd>{session.task_context || "—"}</dd>
+          <dt className="text-muted-foreground">Utterances</dt>
+          <dd className="tabular-nums">{session.n_utterances}</dd>
+          <dt className="text-muted-foreground">Reviewer</dt>
+          <dd>{session.reviewer || "—"}</dd>
+        </dl>
+      </Card>
+      <Card>
+        <CardHeader title="Group numbers"
+          description={m ? `${m.n_speakers} speakers, ${m.n_utterances} utterances.` : undefined} />
+        {m ? (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {behaviors.list.map((b) => {
+              const x = m.behaviors[b.id];
+              return (
+                <li key={b.id} className="rounded-lg border p-3">
+                  <BehaviorChip behavior={b} />
+                  <div className="mt-2 text-2xl font-semibold tabular-nums">{x?.count ?? 0}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {x ? `${x.rate_per_100} per 100 utterances · ${x.n_speakers} speakers` : "Not observed"}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Group numbers appear after your review, once the agent has calculated them.</p>
         )}
-        {failed && <Alert>The analysis stopped: {session.error}</Alert>}
-        {run.error && <Alert>{run.error.message}</Alert>}
-        {canRun && (
-          <Button variant="primary" disabled={run.isPending} onClick={() => run.mutate(undefined, { onSuccess: onRunStarted })}>
-            {session.step === "UPLOADED" && !failed ? "Start" : "Continue"}
-          </Button>
-        )}
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

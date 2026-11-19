@@ -176,3 +176,41 @@ def test_missing_build_says_how_to_build(client, tmp_path, monkeypatch):
     monkeypatch.setattr(server, "WEB_DIR", tmp_path / "missing")
     resp = client.get("/new")
     assert resp.status_code == 503 and "npm --prefix web run build" in resp.json()["detail"]
+
+
+def test_session_list_is_newest_first_and_never_leaks_private_data(client, tmp_path):
+    first = create(client).json()["id"]
+    second = create(client).json()["id"]
+    to_review(tmp_path, first)  # de-identifies, so real names exist only in private/
+    listed = client.get("/api/sessions").json()
+    assert [s["id"] for s in listed] == [second, first]
+    body = json.dumps(listed)
+    assert not any(name in body for name in ("Maya", "Dan", "Priya", "Hello"))
+
+
+def test_upload_title_defaults_to_file_name_and_can_be_renamed(client):
+    sid = create(client).json()["id"]
+    assert client.get(f"/api/sessions/{sid}").json()["title"] == "t"
+    assert client.patch(f"/api/sessions/{sid}", json={"title": "  Week 3 group  "}).json()["title"] == "Week 3 group"
+    assert client.get("/api/sessions").json()[0]["title"] == "Week 3 group"
+    assert client.patch(f"/api/sessions/{sid}", json={"title": "   "}).status_code == 400
+
+
+def test_running_session_cannot_be_deleted(client, tmp_path):
+    sid = create(client).json()["id"]
+    server.manager.active = sid
+    assert client.delete(f"/api/sessions/{sid}").status_code == 409
+    assert (tmp_path / sid / "session.json").exists()
+    server.manager.active = None
+    assert client.delete(f"/api/sessions/{sid}").status_code == 200
+    assert not (tmp_path / sid).exists() and client.get(f"/api/sessions/{sid}").status_code == 404
+
+
+def test_rerun_starts_fresh_from_the_same_upload_and_keeps_the_original(client, tmp_path):
+    sid = create(client).json()["id"]
+    to_review(tmp_path, sid)
+    child = client.post(f"/api/sessions/{sid}/rerun").json()["id"]
+    c, p = Session.load(child, tmp_path), Session.load(sid, tmp_path)
+    assert c.step == "UPLOADED" and c.state["parent"] == sid and c.state["title"] == "t (re-run)"
+    assert [u["text"] for u in c.raw_utterances()] == [u["text"] for u in p.raw_utterances()]
+    assert c.state["task_context"] == p.state["task_context"] and p.step == "AWAITING_REVIEW"

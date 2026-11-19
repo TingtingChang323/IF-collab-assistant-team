@@ -50,20 +50,57 @@ export interface LabelRecord {
 
 export type LabelMap = Record<string, LabelRecord>;
 
-export interface Session {
+/** One row of GET /api/sessions (store.SUMMARY_FIELDS). */
+export interface SessionSummary {
   id: string;
+  title: string;
+  parent: string | null;
   created: string;
   source: string;
   step: Step;
   run_status: RunStatus;
-  error: string | null;
   guardrails: boolean;
+  n_utterances: number;
+}
+
+export interface Versions {
+  model: string;
+  codebook: string;
+  few_shot: string;
+  prompt: string;
+}
+
+export interface BehaviorMetric {
+  name: string;
+  count: number;
+  rate_per_100: number;
+  n_speakers: number;
+}
+
+export interface Metrics {
+  n_utterances: number;
+  n_speakers: number;
+  n_agent_failed: number;
+  behaviors: Record<BehaviorId, BehaviorMetric>;
+}
+
+export interface DiffItem {
+  utt_id: string;
+  added: BehaviorId[];
+  removed: BehaviorId[];
+  comment: string | null;
+}
+
+export interface Session extends SessionSummary {
+  error: string | null;
   task_context: string;
   reviewer: string;
-  n_utterances: number;
+  versions: Versions | null;
+  metrics: Metrics | null;
   failures: Record<string, unknown>;
   transcript: Utterance[];
   labels: { agent: LabelMap; final: LabelMap };
+  diff: { items: DiffItem[] } | null;
   next_run: "run1" | "run2" | null;
 }
 
