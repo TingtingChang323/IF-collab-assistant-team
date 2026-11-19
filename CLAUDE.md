@@ -50,7 +50,7 @@ Currently testing on one public dataset, DeliData:
 
 ## Environment
 - Conda env `if-collab`, Python 3.11 (broad library support: Presidio, HF `datasets`, Anthropic SDK)
-- Defined in `environment.yml`; add every new dependency there. Current: pandas, datasets, scikit-learn; pip: ollama, fastapi, uvicorn, python-multipart, pytest, httpx, and this repo (`-e .`, from `pyproject.toml`)
+- Defined in `environment.yml`; add every new dependency there. Current: pandas, datasets, scikit-learn, nodejs (frontend build); pip: ollama, fastapi, uvicorn, python-multipart, pytest, httpx, and this repo (`-e .`, from `pyproject.toml`)
 - Ollama (Homebrew or https://ollama.com). Default model: `gpt-oss:20b` (`IF_MODEL` to change). `qwen3.8:27b` was tested and rejected (2026-11-11): Metal out-of-memory once the codebook is in the prompt (even `num_ctx` 8192), and Ollama returns 501 for structured output
 - Setup: `conda env create -f environment.yml && conda activate if-collab`; after edits: `conda env update -f environment.yml --prune`
 - Claude Code shells do not auto-activate conda: run Python with `conda run -n if-collab ...`
