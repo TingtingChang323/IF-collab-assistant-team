@@ -2,6 +2,12 @@
 const RULE_ID = /\b(R\d+|[A-Z]\d+-[CN]\d+)\b/g;
 const RULE_HEAD = /^(R\d+|[A-Z]\d+-[CN]\d+)\.$/;
 
+/** Same rule as codebook_update.bump on the server: the minor number goes up by one (v1.9 → v1.10). */
+export function bumpVersion(version: string): string {
+  const [major, minor] = version.replace(/^v/, "").split(".");
+  return `v${major}.${Number(minor) + 1}`;
+}
+
 export const ruleAnchor = (id: string) => `rule-${id}`;
 
 /** If `text` is a rule head as written in the codebook ("B1-C2."), its rule id. */

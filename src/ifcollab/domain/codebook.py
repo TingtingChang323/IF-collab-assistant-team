@@ -11,16 +11,17 @@ def text() -> str:
     return config.CODEBOOK.read_text()
 
 
-def version() -> str:
-    return re.search(r"\((v[\d.]+)\)", text().splitlines()[0]).group(1)
+def version(source: str | None = None) -> str:
+    """`source`: codebook text to read instead of the file (e.g. an updated version before it is written)."""
+    return re.search(r"\((v[\d.]+)\)", (source or text()).splitlines()[0]).group(1)
 
 
-def rule_ids() -> set[str]:
-    return set(re.findall(rf"\*\*({RULE_ID})\.\*\*", text()))
+def rule_ids(source: str | None = None) -> set[str]:
+    return set(re.findall(rf"\*\*({RULE_ID})\.\*\*", source or text()))
 
 
-def rule_texts() -> dict[str, str]:
-    return dict(re.findall(rf"\*\*({RULE_ID})\.\*\*\s*(.+)", text()))
+def rule_texts(source: str | None = None) -> dict[str, str]:
+    return dict(re.findall(rf"\*\*({RULE_ID})\.\*\*\s*(.+)", source or text()))
 
 
 def behavior_sections() -> list[str]:

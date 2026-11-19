@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headingId, ruleHead, searchRules, sectionOfRule, sections, splitRuleIds } from "./codebook";
+import { bumpVersion, headingId, ruleHead, searchRules, sectionOfRule, sections, splitRuleIds } from "./codebook";
 
 const MD = [
   "# Codebook (v1.3)", "intro",
@@ -44,4 +44,9 @@ describe("rule ids", () => {
     expect(searchRules(rules, "b3-c")).toHaveLength(1);
     expect(searchRules(rules, "  ")).toEqual([]);
   });
+});
+
+it("bumps the version like the server, so the Apply button names the version that will be written", () => {
+  expect(bumpVersion("v1.3")).toBe("v1.4");
+  expect(bumpVersion("v1.9")).toBe("v1.10");
 });

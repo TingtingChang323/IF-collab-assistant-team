@@ -23,7 +23,8 @@ from ifcollab.agent.session import Session
 from ifcollab.config import DEMO_DIR, GOLD_DIR, MODEL, SESSIONS_DIR, WEB_DIR
 from ifcollab.domain import behaviors, codebook
 from ifcollab.services.validation import validate_transcript
-from ifcollab.store import summaries
+from ifcollab.services import codebook_update
+from ifcollab.store import codebook_changes, summaries
 
 MAX_UPLOAD_BYTES = 1_000_000
 MAX_TITLE = 120
@@ -37,39 +38,71 @@ app = FastAPI(title="IF Collaborative Behavior Assistant")
 
 
 class RunManager:
-    """Runs one agent run at a time in a background thread and keeps its events for streaming."""
+    """Runs one job at a time (an agent run or a codebook proposal: one local model) in a background thread,
+    and keeps its events for streaming."""
 
     def __init__(self):
         self.lock = threading.Lock()
         self.active: str | None = None
         self.events: dict[str, list[dict]] = {}
 
-    def start(self, session: Session) -> None:
+    def _launch(self, session: Session, job, prepare) -> None:
+        """Take the single slot first, so a refused start never leaves the session marked as running."""
         with self.lock:
             if self.active:
                 raise HTTPException(409, "Another analysis is already running. Wait for it to finish.")
             self.active = session.id
             self.events[self.active] = []
-        session.state.update(run_status="running", error=None)
+        prepare()
         session.save()
-        threading.Thread(target=self._run, args=(session,), daemon=True).start()
+        threading.Thread(target=self._run, args=(session, job), daemon=True).start()
 
-    def _run(self, session: Session) -> None:
-        emit = self.events[session.id].append
+    def _run(self, session: Session, job) -> None:
         try:
-            run_agent(session, emit)
-            session.state["run_status"] = "completed"
-            session.save()
-            log.info("session %s run finished at step %s", session.id, session.step)
-            emit({"type": "done", "step": session.step})
-        except Exception as e:  # any failure must reach the user, not vanish in a thread
-            session.state.update(run_status="failed", error=f"{type(e).__name__}: {e}")
-            session.save()
-            log.exception("session %s run failed at step %s", session.id, session.step)
-            emit({"type": "failed", "error": session.state["error"]})
+            job(session, self.events[session.id].append)
         finally:
             with self.lock:
                 self.active = None
+
+    def start(self, session: Session) -> None:
+        """The next agent run; after Run 2, also the codebook proposal if the reviewer asked for one."""
+        self._launch(session, _agent_job, lambda: session.state.update(run_status="running", error=None))
+
+    def start_proposal(self, session: Session) -> None:
+        self._launch(session, lambda s, emit: (_proposal_job(s, emit), emit({"type": "done", "step": s.step})),
+                     lambda: session.state["improve"].update(status="analyzing", error=None))
+
+
+def _agent_job(session: Session, emit) -> None:
+    try:
+        run_agent(session, emit)
+        session.state["run_status"] = "completed"
+        session.save()
+        log.info("session %s run finished at step %s", session.id, session.step)
+    except Exception as e:  # any failure must reach the user, not vanish in a thread
+        session.state.update(run_status="failed", error=f"{type(e).__name__}: {e}")
+        session.save()
+        log.exception("session %s run failed at step %s", session.id, session.step)
+        emit({"type": "failed", "error": session.state["error"]})
+        return
+    if session.step == "REPORTED" and (session.state.get("improve") or {}).get("status") == "waiting":
+        session.state["improve"]["status"] = "analyzing"
+        session.save()
+        _proposal_job(session, emit)  # the report is already saved; a proposal failure does not fail the run
+    emit({"type": "done", "step": session.step})
+
+
+def _proposal_job(session: Session, emit) -> None:
+    emit({"type": "proposal_start"})
+    try:
+        n = len(session.propose_codebook_changes()["proposals"])
+        log.info("session %s codebook proposal ready: %d changes", session.id, n)
+        emit({"type": "proposal_ready", "n": n})
+    except Exception as e:
+        session.state["improve"].update(status="failed", error=f"{type(e).__name__}: {e}")
+        session.save()
+        log.exception("session %s codebook proposal failed", session.id)
+        emit({"type": "proposal_failed", "error": session.state["improve"]["error"]})
 
 
 manager = RunManager()
@@ -117,9 +150,13 @@ def _parse_upload(raw: bytes) -> list[dict]:
 
 
 def _live_status(state: dict) -> dict:
-    """A session saved as running whose run is not active was cut off by a server stop: report it as failed."""
-    if state["run_status"] == "running" and manager.active != state["id"]:
-        return {**state, "run_status": "failed", "error": "The server stopped during this analysis. Press Continue to resume."}
+    """A job saved as running whose session is not active was cut off by a server stop: report it as failed."""
+    if manager.active == state["id"]:
+        return state
+    if state["run_status"] == "running":
+        state = {**state, "run_status": "failed", "error": "The server stopped during this analysis. Press Continue to resume."}
+    if (state.get("improve") or {}).get("status") == "analyzing":
+        state = {**state, "improve": {**state["improve"], "status": "failed", "error": "The server stopped while proposing changes."}}
     return state
 
 
@@ -243,14 +280,17 @@ def get_session(sid: str) -> dict:
 
 
 @app.post("/api/sessions/{sid}/review")
-async def submit_review(sid: str, request: Request) -> dict:
-    """Save the reviewer's export (validated), then start Run 2 automatically."""
+async def submit_review(sid: str, request: Request, propose_codebook: bool = False) -> dict:
+    """Save the reviewer's export (validated), then start Run 2 automatically.
+    `propose_codebook`: after the report, propose codebook changes from this review."""
     session = _load(sid)
     raw = (await request.body()).decode("utf-8", errors="replace")
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "The review is larger than 1 MB.")
     if errors := session.accept_review(raw):
         raise HTTPException(400, {"errors": errors})
+    if propose_codebook:
+        session.request_improvement()
     try:
         manager.start(session)
     except HTTPException:  # saved, but another run is active: the page offers Continue
@@ -265,6 +305,68 @@ def report_html(sid: str, download: bool = False) -> HTMLResponse:
         raise HTTPException(409, "The report is not ready yet.")
     headers = {"Content-Disposition": f'attachment; filename="coach_report_{sid}.html"'} if download else {}
     return HTMLResponse((session.dir / "report.html").read_text(), headers=headers)
+
+
+def _improving(sid: str) -> Session:
+    session = _load(sid)
+    if not (session.state.get("improve") or {}).get("requested"):
+        raise HTTPException(404, "No codebook proposal was requested for this analysis.")
+    return session
+
+
+@app.get("/api/sessions/{sid}/proposal")
+def get_proposal(sid: str) -> dict:
+    session = _improving(sid)
+    return {"improve": _live_status(session.state)["improve"], "proposal": session.store.read_proposal()}
+
+
+@app.post("/api/sessions/{sid}/proposal")
+def retry_proposal(sid: str) -> dict:
+    """Make the proposal again (after a failure, or when the codebook changed since it was made)."""
+    session = _improving(sid)
+    if session.step != "REPORTED" or _live_status(session.state)["improve"]["status"] not in ("failed", "ready"):
+        raise HTTPException(409, "A proposal can be made again only after the report, when the last one failed or is waiting.")
+    manager.start_proposal(session)
+    return {"status": "analyzing"}
+
+
+class Decision(BaseModel):
+    accept: bool
+    new_text: str | None = None
+
+
+class ApplyRequest(BaseModel):
+    decisions: dict[str, Decision]
+
+
+@app.post("/api/sessions/{sid}/proposal/apply")
+def apply_proposal(sid: str, body: ApplyRequest) -> dict:
+    session = _improving(sid)
+    if manager.active:  # labeling reads the codebook on every call; never change it under a running analysis
+        raise HTTPException(409, "An analysis is running. Apply the changes after it finishes.")
+    try:
+        version = session.apply_codebook_changes({k: d.model_dump() for k, d in body.decisions.items()})
+    except codebook_update.StaleCodebook as e:
+        raise HTTPException(409, f"{e}. Make the proposal again.")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    log.info("session %s applied codebook changes: now %s", sid, version)
+    return {"version": version}
+
+
+@app.post("/api/sessions/{sid}/proposal/decline")
+def decline_proposal(sid: str) -> dict:
+    session = _improving(sid)
+    try:
+        session.decline_codebook_changes()
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return {"status": "declined"}
+
+
+@app.get("/api/codebook/changes")
+def get_codebook_changes() -> list[dict]:
+    return codebook_changes()
 
 
 @app.get("/api/sessions/{sid}/events")

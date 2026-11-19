@@ -222,3 +222,100 @@ def test_codebook_rules_match_the_ids_the_labeler_validates_against(client):
     assert body["version"] == codebook.version()
     assert set(body["rules"]) == codebook.rule_ids()  # every rule id an AI label can cite can be opened in the page
     assert {"R8", "B1-C1", "B5-N1"} <= set(body["rules"])
+
+
+@pytest.fixture
+def codebook_copy(tmp_path, monkeypatch):
+    """The improvement loop writes codebook.md: point it at a copy."""
+    from ifcollab import config
+    path = tmp_path / "codebook.md"
+    path.write_text(config.CODEBOOK.read_text())
+    monkeypatch.setattr(config, "CODEBOOK", path)
+    monkeypatch.setattr(config, "CODEBOOK_CHANGES_DIR", tmp_path / "changes")
+    return path
+
+
+def reach_report(monkeypatch):
+    def run2(s, emit):
+        s.state["step"] = "REPORTED"
+        s.save()
+    monkeypatch.setattr(server, "run_agent", run2)
+
+
+def wait_idle():
+    for _ in range(200):
+        if server.manager.active is None:
+            return
+        threading.Event().wait(0.02)
+    raise AssertionError("job did not finish")
+
+
+def submit_changed_review(client, tmp_path, monkeypatch, propose: bool):
+    from ifcollab.services import codebook_update
+    asked = []
+
+    def fake_propose(items, text, chat=None):
+        asked.append(items)
+        return [{"kind": "edit_rule", "rule_id": "B1-N1", "behavior": None, "rule_type": None,
+                 "new_text": "Plain agreement with nothing new.", "reason": "reviewer removed B1", "utt_ids": [items[0]["utt_id"]]}]
+    monkeypatch.setattr(codebook_update, "propose", fake_propose)
+    reach_report(monkeypatch)
+    sid = create(client).json()["id"]
+    s = to_review(tmp_path, sid)
+    first = next(iter(s.store.read_labels("agent")))
+    resp = client.post(f"/api/sessions/{sid}/review?propose_codebook={str(propose).lower()}", content=export(s, {first: ["B5"]}))
+    assert resp.status_code == 200
+    wait_idle()
+    return sid, asked
+
+
+def test_without_the_checkbox_no_proposal_is_made(client, tmp_path, monkeypatch, codebook_copy):
+    sid, asked = submit_changed_review(client, tmp_path, monkeypatch, propose=False)
+    assert not asked and client.get(f"/api/sessions/{sid}/proposal").status_code == 404
+
+
+def test_proposal_runs_after_the_report_and_never_sees_or_returns_real_names(client, tmp_path, monkeypatch, codebook_copy):
+    sid, asked = submit_changed_review(client, tmp_path, monkeypatch, propose=True)
+    body = client.get(f"/api/sessions/{sid}/proposal").json()
+    assert body["improve"]["status"] == "ready" and body["proposal"]["proposals"][0]["rule_id"] == "B1-N1"
+    for text in (json.dumps(asked), json.dumps(body), json.dumps(client.get("/api/sessions").json())):
+        assert not any(name in text for name in ("Maya", "Dan", "Priya"))
+
+
+def test_applying_accepted_changes_writes_a_new_version_and_a_record(client, tmp_path, monkeypatch, codebook_copy):
+    from ifcollab.domain import codebook
+    before = codebook.version()
+    sid, _ = submit_changed_review(client, tmp_path, monkeypatch, propose=True)
+    resp = client.post(f"/api/sessions/{sid}/proposal/apply", json={"decisions": {"p1": {"accept": True, "new_text": "Edited by the coach."}}})
+    assert resp.status_code == 200 and codebook.version() == resp.json()["version"] != before
+    assert codebook.rule_texts()["B1-N1"] == "Edited by the coach."
+    [record] = client.get("/api/codebook/changes").json()
+    assert record["base_version"] == before and record["session_id"] == sid
+    assert (tmp_path / "changes" / record["snapshot"]).read_text().startswith(f"# Collaborative Discussion Behavior Codebook ({before})")
+    # applied once: the same proposal cannot be applied again on top of the new version
+    assert client.post(f"/api/sessions/{sid}/proposal/apply", json={"decisions": {"p1": {"accept": True}}}).status_code == 400
+
+
+def test_codebook_is_not_changed_while_an_analysis_runs(client, tmp_path, monkeypatch, codebook_copy):
+    sid, _ = submit_changed_review(client, tmp_path, monkeypatch, propose=True)
+    before = codebook_copy.read_text()
+    server.manager.active = "other"
+    assert client.post(f"/api/sessions/{sid}/proposal/apply", json={"decisions": {"p1": {"accept": True}}}).status_code == 409
+    server.manager.active = None
+    assert codebook_copy.read_text() == before
+
+
+def test_decline_leaves_the_codebook_alone(client, tmp_path, monkeypatch, codebook_copy):
+    sid, _ = submit_changed_review(client, tmp_path, monkeypatch, propose=True)
+    before = codebook_copy.read_text()
+    assert client.post(f"/api/sessions/{sid}/proposal/decline").status_code == 200
+    assert codebook_copy.read_text() == before
+    assert client.get(f"/api/sessions/{sid}/proposal").json()["improve"]["status"] == "declined"
+
+
+def test_a_refused_start_does_not_leave_the_session_marked_running(client, tmp_path):
+    sid = create(client).json()["id"]
+    server.manager.active = "other"
+    assert client.post(f"/api/sessions/{sid}/run").status_code == 409
+    server.manager.active = None
+    assert Session.load(sid, tmp_path).state["run_status"] == "idle"

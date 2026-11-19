@@ -3,10 +3,12 @@ import type { SessionSummary } from "@/api/types";
 export type StatusTone = "running" | "action" | "done" | "error" | "idle";
 
 /** The one status a coach needs to see for a session in the list or header. */
-export function statusOf(s: Pick<SessionSummary, "step" | "run_status">): { label: string; tone: StatusTone } {
+export function statusOf(s: Pick<SessionSummary, "step" | "run_status" | "improve">): { label: string; tone: StatusTone } {
   if (s.run_status === "running") return { label: "Running", tone: "running" };
   if (s.run_status === "failed") return { label: "Failed", tone: "error" };
   if (s.step === "AWAITING_REVIEW") return { label: "Needs review", tone: "action" };
+  if (s.improve?.status === "ready") return { label: "Codebook proposal", tone: "action" };
+  if (s.improve?.status === "analyzing") return { label: "Proposing changes", tone: "running" };
   if (s.step === "REPORTED") return { label: "Report ready", tone: "done" };
   return { label: "Not started", tone: "idle" };
 }

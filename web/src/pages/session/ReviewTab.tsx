@@ -5,15 +5,16 @@ import type { Session } from "@/api/types";
 import { BehaviorChip } from "@/components/BehaviorChip";
 import { CodebookSheet, type RuleRequest } from "@/components/CodebookSheet";
 import { RuleLinkContext } from "@/components/RuleText";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
 import {
   buildExport, clearDraft, initialReviewState, loadDraft, matchesFilter, reviewCounts, saveDraft,
   type ReviewEntry, type ReviewFilter, type ReviewState,
 } from "@/lib/review";
 import { ReviewRow } from "./ReviewRow";
+import { SubmitReviewDialog } from "./SubmitReviewDialog";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -45,7 +46,8 @@ export function ReviewTab({ session, onRunStarted }: { session: Session; onRunSt
     });
   }, [session.id]);
 
-  const send = () => submit.mutate(buildExport(session, state), {
+  const [confirming, setConfirming] = useState(false);
+  const send = (proposeCodebook: boolean) => submit.mutate({ body: buildExport(session, state), proposeCodebook }, {
     onSuccess: (resp) => {
       clearDraft(session.id);
       if (resp.run === "running") onRunStarted();
@@ -59,7 +61,10 @@ export function ReviewTab({ session, onRunStarted }: { session: Session; onRunSt
     <Card>
       <CardHeader title="Review the labels"
         description="Your labels are final. Toggle behaviors and leave a comment when you change something or want to explain. The agent then rewrites its reasoning to match your labels and may add a note if it disagrees."
-        action={<Button variant="primary" onClick={send} disabled={submit.isPending}>{submit.isPending ? "Submitting…" : "Submit review"}</Button>} />
+        action={<Button variant="primary" onClick={() => setConfirming(true)}>Submit review</Button>} />
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <SubmitReviewDialog counts={counts} pending={submit.isPending} error={submit.error?.message} onSubmit={send} />
+      </Dialog>
       <div className="sticky top-0 z-10 -mx-5 mb-2 space-y-2 border-b bg-card/95 px-5 py-2 backdrop-blur sm:-mx-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Segmented label="Filter utterances" value={filter} options={FILTERS} onChange={setFilter} />
@@ -72,7 +77,6 @@ export function ReviewTab({ session, onRunStarted }: { session: Session; onRunSt
         </div>
         <div className="flex flex-wrap gap-1.5">{behaviors.list.map((b) => <BehaviorChip key={b.id} behavior={b} />)}</div>
       </div>
-      {submit.error && <Alert className="mb-2">{submit.error.message}</Alert>}
       <RuleLinkContext.Provider value={ruleLinks}>
         {session.transcript.filter((u) => matchesFilter(filter, agent, state, u.utt_id)).map((u) => (
           <ReviewRow key={u.utt_id} utterance={u} record={agent[u.utt_id]} failed={u.utt_id in session.failures}

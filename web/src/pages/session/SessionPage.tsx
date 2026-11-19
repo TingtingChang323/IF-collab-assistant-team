@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useRunEvents, useSession } from "@/api/hooks";
-import type { Session, Step } from "@/api/types";
+import type { Session } from "@/api/types";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { STAGE_OF } from "@/lib/stages";
+import { CodebookUpdateTab } from "./CodebookUpdateTab";
 import { OverviewTab } from "./OverviewTab";
 import { ReportTab } from "./ReportTab";
 import { ReviewedList } from "./ReviewedList";
@@ -13,10 +14,14 @@ import { ReviewTab } from "./ReviewTab";
 import { RunProgress } from "./RunProgress";
 import { SessionHeader } from "./SessionHeader";
 
-type Tab = "overview" | "review" | "report";
+type Tab = "overview" | "review" | "report" | "codebook";
 
-/** The tab a step calls for: the coach lands where the work is. */
-const defaultTab = (step: Step): Tab => (step === "AWAITING_REVIEW" ? "review" : step === "REPORTED" ? "report" : "overview");
+/** The tab the session's state calls for: the coach lands where the work is. */
+function defaultTab(s: Session): Tab {
+  if (s.step === "AWAITING_REVIEW") return "review";
+  if (s.improve?.status === "ready") return "codebook";
+  return s.step === "REPORTED" ? "report" : "overview";
+}
 
 /** Route wrapper: remount per session so review state and live run state never leak between sessions. */
 export function SessionRoute() {
@@ -36,22 +41,28 @@ function SessionPage({ id }: { id: string }) {
 }
 
 function SessionView({ session, live, onRunStarted }: { session: Session; live: ReturnType<typeof useRunEvents>; onRunStarted: () => void }) {
-  // A tab the user picked holds only while the step is unchanged; a new step moves them to its tab.
-  const [choice, setChoice] = useState<{ step: Step; tab: Tab }>();
-  const tab = choice?.step === session.step ? choice.tab : defaultTab(session.step);
+  // A tab the user picked holds only while the state is unchanged; a new step (or proposal) moves them to its tab.
+  const stateKey = `${session.step}:${session.improve?.status ?? ""}`;
+  const [choice, setChoice] = useState<{ key: string; tab: Tab }>();
+  const tab = choice?.key === stateKey ? choice.tab : defaultTab(session);
   const reviewOpen = STAGE_OF[session.step] >= STAGE_OF.AWAITING_REVIEW;
 
   return (
     <>
       <SessionHeader session={session} />
       <Card><RunProgress session={session} live={live} onRunStarted={onRunStarted} /></Card>
-      <Tabs value={tab} onValueChange={(t) => setChoice({ step: session.step, tab: t as Tab })}>
+      <Tabs value={tab} onValueChange={(t) => setChoice({ key: stateKey, tab: t as Tab })}>
         <TabsList aria-label="Analysis sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="review" disabled={!reviewOpen}>
             Review{session.step === "AWAITING_REVIEW" && <span aria-label="needs your review" className="size-1.5 rounded-full bg-changed-line" />}
           </TabsTrigger>
           <TabsTrigger value="report" disabled={session.step !== "REPORTED"}>Report</TabsTrigger>
+          {session.improve?.requested && (
+            <TabsTrigger value="codebook">
+              Codebook update{session.improve.status === "ready" && <span aria-label="waiting for your decision" className="size-1.5 rounded-full bg-changed-line" />}
+            </TabsTrigger>
+          )}
         </TabsList>
         <TabsContent value="overview" className="pt-4"><OverviewTab session={session} /></TabsContent>
         <TabsContent value="review" className="pt-4">
@@ -61,6 +72,9 @@ function SessionView({ session, live, onRunStarted }: { session: Session; live: 
         </TabsContent>
         <TabsContent value="report" className="pt-4">
           {session.step === "REPORTED" && <ReportTab sessionId={session.id} />}
+        </TabsContent>
+        <TabsContent value="codebook" className="pt-4">
+          {session.improve?.requested && <CodebookUpdateTab session={session} onRunStarted={onRunStarted} />}
         </TabsContent>
       </Tabs>
     </>

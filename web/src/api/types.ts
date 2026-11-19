@@ -57,6 +57,51 @@ export interface LabelRecord {
 
 export type LabelMap = Record<string, LabelRecord>;
 
+export type ImproveStatus = "waiting" | "analyzing" | "ready" | "applied" | "declined" | "failed";
+
+/** The optional improvement loop after the report (session.json "improve"; null when not requested). */
+export interface Improve {
+  requested: boolean;
+  status: ImproveStatus;
+  base_codebook: string | null;
+  applied_version: string | null;
+  error: string | null;
+}
+
+export interface Proposal {
+  id: string;
+  kind: "edit_rule" | "add_rule";
+  rule_id: string;
+  behavior: BehaviorId | null;
+  rule_type: "C" | "N" | null;
+  old_text: string | null;
+  new_text: string;
+  reason: string;
+  utt_ids: string[];
+  status: "pending" | "accepted" | "rejected";
+}
+
+export interface ProposalFile {
+  base_codebook: string;
+  created: string;
+  proposals: Proposal[];
+  rejected: { proposal: Partial<Proposal>; reason: string }[];
+}
+
+export interface ProposalResponse {
+  improve: Improve;
+  proposal: ProposalFile | null;
+}
+
+export interface CodebookChange {
+  version: string;
+  base_version: string;
+  session_id: string;
+  applied_at: string;
+  snapshot: string;
+  changes: Pick<Proposal, "kind" | "rule_id" | "old_text" | "new_text" | "reason" | "utt_ids">[];
+}
+
 /** One row of GET /api/sessions (store.SUMMARY_FIELDS). */
 export interface SessionSummary {
   id: string;
@@ -68,6 +113,7 @@ export interface SessionSummary {
   run_status: RunStatus;
   guardrails: boolean;
   n_utterances: number;
+  improve: Improve | null;
 }
 
 export interface Versions {
@@ -93,6 +139,7 @@ export interface Metrics {
 
 export interface DiffItem {
   utt_id: string;
+  human_labels: BehaviorId[];
   added: BehaviorId[];
   removed: BehaviorId[];
   comment: string | null;
@@ -136,4 +183,5 @@ export type RunEvent =
   | { type: "progress"; done: number; total: number }
   | { type: "done"; step: Step }
   | { type: "failed"; error: string }
+  | { type: "proposal_start" | "proposal_ready" | "proposal_failed" }
   | { type: "idle" };

@@ -1,4 +1,4 @@
-import { BookOpen, Plus, Search } from "lucide-react";
+import { BookOpen, History, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useCodebook } from "@/api/hooks";
@@ -6,6 +6,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { HealthDot } from "./HealthDot";
 import { SessionList } from "./SessionList";
+
+const navItem = ({ isActive }: { isActive: boolean }) =>
+  cn("flex items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted", isActive && "bg-muted font-medium");
 
 /** `onNavigate` closes the mobile drawer after a link is followed. */
 export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
@@ -29,10 +32,12 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         <SessionList query={query} onNavigate={onNavigate} />
       </div>
       <div className="space-y-2 border-t p-3 text-xs">
-        <NavLink to="/codebook" onClick={onNavigate}
-          className={({ isActive }) => cn("flex items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted", isActive && "bg-muted font-medium")}>
+        <NavLink to="/codebook" end onClick={onNavigate} className={navItem}>
           <BookOpen className="size-4" aria-hidden />Codebook
           {codebook.data && <span className="ml-auto font-mono text-xs text-muted-foreground">{codebook.data.version}</span>}
+        </NavLink>
+        <NavLink to="/codebook/changes" onClick={onNavigate} className={navItem}>
+          <History className="size-4" aria-hidden />Codebook changes
         </NavLink>
         <HealthDot />
       </div>

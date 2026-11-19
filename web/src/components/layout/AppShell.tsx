@@ -65,8 +65,9 @@ export function AppShell() {
 function Breadcrumb() {
   const session = useMatch("/sessions/:id");
   const codebook = useMatch("/codebook");
+  const changes = useMatch("/codebook/changes");
   const sessions = useSessions();
-  const [area, page] = codebook ? ["Reference", "Codebook"]
+  const [area, page] = codebook ? ["Reference", "Codebook"] : changes ? ["Reference", "Codebook changes"]
     : ["Analyses", session ? sessions.data?.find((s) => s.id === session.params.id)?.title ?? "Analysis" : "New analysis"];
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">

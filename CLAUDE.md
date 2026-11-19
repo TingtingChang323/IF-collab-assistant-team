@@ -18,7 +18,7 @@ Act as a professional full-stack engineer and AI researcher on this team:
 - Confidential: keep the repo private; never share client details outside the team, TA, and instructor
 
 ## Decisions
-- Pipelines: 1. data + labeling; 2. inference: transcript → de-id → agent labels → human review → agent revises → metrics → coach report (audio later); 3. improvement loop via feedback digest
+- Pipelines: 1. data + labeling; 2. inference: transcript → de-id → agent labels → human review → agent revises → metrics → coach report (audio later); 3. improvement loop: feedback digest (scripts), and in the app: review (opt-in checkbox) → after the report, the LLM proposes rule edits/additions → the coach accepts, edits, or rejects each → code writes `codebook.md` (version +0.1, changelog in the Version line)
 - Human labels are final: the agent may only rewrite evidence / rationale and add a note. LLM judge removed
 - Coach UI shows status only; tool calls go to the terminal and `events.jsonl`. Report text must pass `report.check_sections`; evidence tables are made by code
 - Labels are multi-label per utterance: any of B1 to B5, or None. Behavior list lives only in `behaviors.json`
@@ -65,7 +65,7 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 ## Data format
 - Labeling output (LLM and human): JSON per utterance, defined in codebook Section 5 (`utt_id`, `labels[{label, rules, evidence, responds_to}]`, `none_rule`, `rationale`)
 - Gold runs: `utterances.csv` + `annotations/<annotator>.jsonl` joined on `utt_id`; `labeled_<annotator>.csv` (B1–B5 0/1) is derived by code
-- Web session (`data/sessions/<id>/`): `session.json` (step, versions, reviewer, `title`, `parent` = id of the session it re-runs or null; listed by `store.summaries`, only `SUMMARY_FIELDS` leave the server), `transcript.csv` (de-identified), `labels/agent|human|final.jsonl`, `review/export_*.json` + `diff.json`, `events.jsonl`, `report.md|html`. Real names and the raw upload stay in `private/` and are never returned by the API
+- Web session (`data/sessions/<id>/`): `session.json` (step, versions, reviewer, `title`, `parent` = id of the session it re-runs or null; listed by `store.summaries`, only `SUMMARY_FIELDS` leave the server), `transcript.csv` (de-identified), `labels/agent|human|final.jsonl`, `review/export_*.json` + `diff.json`, `events.jsonl`, `report.md|html`, `improve/proposal.json` (state `improve`: requested, status waiting/analyzing/ready/applied/declined/failed, base_codebook, applied_version). Real names and the raw upload stay in `private/` and are never returned by the API
 - Code checks every label: `evidence` must be a verbatim substring of the target; `responds_to` must be an earlier utterance
 - Human annotations: `label` required; `rules`, `evidence`, `rationale` optional (validated only when filled). Agreement (kappa) is computed on B1–B5 0/1 only
 
@@ -82,16 +82,16 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 - `src/ifcollab/` (layered; each layer imports only from layers above it):
     - `config.py` (paths, model, Ollama options, limits), `store.py` (session files on disk)
     - `domain/`: `behaviors` (loads `behaviors.json`), `codebook`, `few_shot`, `schema`
-    - `services/`: `deid`, `identify/` (`base` interface + `llm` Ollama identifier), `validation`, `review` (export + diff), `metrics`, `report`, `digest`
+    - `services/`: `deid`, `identify/` (`base` interface + `llm` Ollama identifier), `validation`, `review` (export + diff), `metrics`, `report`, `digest`, `codebook_update` (build_context → propose (only LLM call; required `target` field) → validate (rule ids, old text from the file, next free id, no 6-word copy of the transcript, no Speaker X) → apply (only that line + version lines, refused if the codebook changed since the proposal or a run is active))
     - `agent/`: `session` (state machine), `tools` (9 tools), `loop` (own tool loop on `ollama.chat`; malformed tool-call JSON is sent back as a `bad_tool_call` event for retry)
     - `api/server.py`: FastAPI routes + SSE events
     - Add a module only when code is shared by 2+ callers
 - `web/src/`: `api/` (`client`, `types`, `hooks`), `components/` (`ui/` primitives, `layout/`, shared chips/stepper), `pages/` (`NewAnalysis`, `CodebookPage`, `session/`), `lib/` (pure logic + vitest: `highlight`, `review`, `sessions`, `stages`, `codebook`: rule anchors `#rule-B1-C2`, sections, search), `styles/index.css` (color tokens, light/dark). `tests/`: pytest (domain, labeler, services, store, agent, api)
-- `skills/collab-behav-assessment/`: `codebook.md` (single source of truth for rules; used by human annotators and the label prompt), `behaviors.json` (the only behavior list: id, name, color, coach-facing definition), `few_shot.jsonl` (examples in the label prompt), `SKILL.md` (agent instructions), `templates/` (`label_prompt.md`, `coach_report.md`)
+- `skills/collab-behav-assessment/`: `codebook.md` (single source of truth for rules; used by human annotators and the label prompt), `behaviors.json` (the only behavior list: id, name, color, coach-facing definition), `few_shot.jsonl` (examples in the label prompt), `SKILL.md` (agent instructions), `templates/` (`label_prompt.md`, `coach_report.md`, `codebook_update_prompt.md`)
 - `notebooks/`: exploration only; nothing the pipeline depends on
 - `data/<dataset>/`: one folder per source dataset (now `delidata/`); `raw/` untouched originals, `interim/` merged but uncleaned, `processed/` = `utterances.parquet` + `dialogues.parquet` (from `scripts/data/build_delidata_utterances.py`). `utt_id` = `delidata:<group_id[:8]>:<turn 3 digits>`
 - `data/gold/<run>/` (e.g. `1110_dev/`, `1112_demo/`): `utterances.csv`, `manifest.json`, `annotations/<annotator>.jsonl` (git-tracked; the only place to edit labels), `labeled_<annotator>.csv` (derived, rebuild with `scripts/data/build_labeled_set.py --run <run> --annotator <who>`), `review/`, `llm_logs/`, `eval/`
-- `data/demo/`: synthetic demo input (`speaker`, `text` CSVs, incl. `guardrail_demo.csv`). Gitignored: `data/sessions/<id>/` (web app sessions), `data/feedback/` (digests)
+- `data/demo/`: synthetic demo input (`speaker`, `text` CSVs, incl. `guardrail_demo.csv`). Gitignored: `data/sessions/<id>/` (web app sessions), `data/feedback/` (digests; `codebook_changes/`: old-version snapshot `<version>_<ts>.md` + `<new version>.json` record per applied change)
 - Root: `README.md`, `CLAUDE.md`, `environment.yml`, `pyproject.toml`, `.gitignore`; local only: `document/`
 
 ## Course rubric (all 7 must be demonstrated in the final submission)

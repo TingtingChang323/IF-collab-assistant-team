@@ -10,7 +10,7 @@ const TONE: Record<StatusTone, string> = {
   idle: "bg-muted text-muted-foreground",
 };
 
-export function StatusBadge({ session, className }: { session: Pick<SessionSummary, "step" | "run_status">; className?: string }) {
+export function StatusBadge({ session, className }: { session: Pick<SessionSummary, "step" | "run_status" | "improve">; className?: string }) {
   const { label, tone } = statusOf(session);
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-semibold whitespace-nowrap", TONE[tone], className)}>

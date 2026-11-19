@@ -9,6 +9,7 @@ GOLD_DIR = DATA_DIR / "gold"  # human-labeled runs, e.g. gold/1110_dev
 DEMO_DIR = DATA_DIR / "demo"
 SESSIONS_DIR = DATA_DIR / "sessions"
 FEEDBACK_DIR = DATA_DIR / "feedback"
+CODEBOOK_CHANGES_DIR = FEEDBACK_DIR / "codebook_changes"  # old-version snapshots + one record per applied change
 WEB_DIR = REPO_ROOT / "web" / "dist"  # built frontend: npm --prefix web install && npm --prefix web run build
 SKILL_DIR = REPO_ROOT / "skills" / "collab-behav-assessment"
 CODEBOOK = SKILL_DIR / "codebook.md"

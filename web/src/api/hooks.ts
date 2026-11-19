@@ -1,18 +1,21 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, postJson } from "./client";
-import type { Behavior, Codebook, Health, ReviewExport, ReviewResponse, RunEvent, Sample, Session, SessionSummary, Step } from "./types";
+import type { Behavior, Codebook, CodebookChange, Health, ProposalResponse, ReviewExport, ReviewResponse, RunEvent, Sample, Session, SessionSummary, Step } from "./types";
 
 const keys = {
   health: ["health"] as const,
   behaviors: ["behaviors"] as const,
   samples: ["samples"] as const,
   codebook: ["codebook"] as const,
+  codebookChanges: ["codebook", "changes"] as const,
+  proposal: (id: string) => ["session", id, "proposal"] as const,
   sessions: ["sessions"] as const,
   session: (id: string) => ["session", id] as const,
 };
 
 /** A session's state changed: refetch it and the sidebar list, whose status badge depends on it. */
+// keys.session(id) prefixes keys.proposal(id), so the proposal is refetched too.
 const refreshSession = (qc: QueryClient, id: string) =>
   Promise.all([qc.invalidateQueries({ queryKey: keys.session(id) }), qc.invalidateQueries({ queryKey: keys.sessions })]);
 
@@ -100,7 +103,8 @@ export function useRunSession(id: string) {
 export function useSubmitReview(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: ReviewExport) => postJson<ReviewResponse>(`/api/sessions/${id}/review`, body),
+    mutationFn: ({ body, proposeCodebook }: { body: ReviewExport; proposeCodebook: boolean }) =>
+      postJson<ReviewResponse>(`/api/sessions/${id}/review?propose_codebook=${proposeCodebook}`, body),
     onSuccess: () => refreshSession(qc, id),
   });
 }
@@ -129,6 +133,11 @@ export function useRunEvents(id: string, generation: number): LiveRun {
         case "progress":
           setLive((l) => ({ ...l, progress: { done: event.done, total: event.total } }));
           break;
+        case "proposal_start": // the report is saved by now
+        case "proposal_ready":
+        case "proposal_failed":
+          void refreshSession(qc, id);
+          break;
         case "done":
         case "failed":
         case "idle":
@@ -139,4 +148,39 @@ export function useRunEvents(id: string, generation: number): LiveRun {
     return () => source.close();
   }, [id, generation, qc]);
   return live;
+}
+
+// Improvement loop
+
+export const useProposal = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: keys.proposal(id), queryFn: () => api<ProposalResponse>(`/api/sessions/${id}/proposal`), enabled });
+
+export const useCodebookChanges = () =>
+  useQuery({ queryKey: keys.codebookChanges, queryFn: () => api<CodebookChange[]>("/api/codebook/changes") });
+
+export function useRetryProposal(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<{ status: string }>(`/api/sessions/${id}/proposal`, {}),
+    onSuccess: () => refreshSession(qc, id),
+  });
+}
+
+export type Decisions = Record<string, { accept: boolean; new_text?: string | null }>;
+
+/** Writes codebook.md: everything showing a codebook version is refetched. */
+export function useApplyProposal(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (decisions: Decisions) => postJson<{ version: string }>(`/api/sessions/${id}/proposal/apply`, { decisions }),
+    onSuccess: () => Promise.all([refreshSession(qc, id), qc.invalidateQueries({ queryKey: keys.codebook })]),
+  });
+}
+
+export function useDeclineProposal(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<{ status: string }>(`/api/sessions/${id}/proposal/decline`, {}),
+    onSuccess: () => refreshSession(qc, id),
+  });
 }

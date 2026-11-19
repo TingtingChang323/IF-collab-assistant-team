@@ -50,6 +50,9 @@ export function CodebookPage() {
         )}
       </aside>
       <Card>
+        <p className="mb-2 text-right text-sm">
+          <Link to="/codebook/changes" className="text-primary underline">Version history</Link>
+        </p>
         <div ref={body}>
           <CodebookMarkdown markdown={codebook.data.markdown} />
         </div>

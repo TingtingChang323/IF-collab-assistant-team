@@ -3,13 +3,20 @@ import { groupByDate, matchesSearch, statusOf } from "./sessions";
 
 describe("statusOf", () => {
   it("shows a failure even at a resting step, so a broken run is never mistaken for one awaiting review", () => {
-    expect(statusOf({ step: "AWAITING_REVIEW", run_status: "failed" }).label).toBe("Failed");
+    expect(statusOf({ step: "AWAITING_REVIEW", run_status: "failed", improve: null }).label).toBe("Failed");
   });
 
   it("asks for the coach's action only when the run has stopped at review", () => {
-    expect(statusOf({ step: "AWAITING_REVIEW", run_status: "completed" }).tone).toBe("action");
-    expect(statusOf({ step: "IDENTIFIED", run_status: "running" }).label).toBe("Running");
-    expect(statusOf({ step: "REPORTED", run_status: "completed" }).label).toBe("Report ready");
+    expect(statusOf({ step: "AWAITING_REVIEW", run_status: "completed", improve: null }).tone).toBe("action");
+    expect(statusOf({ step: "IDENTIFIED", run_status: "running", improve: null }).label).toBe("Running");
+    expect(statusOf({ step: "REPORTED", run_status: "completed", improve: null }).label).toBe("Report ready");
+  });
+
+  it("flags a codebook proposal that waits for the coach, and stops flagging it once decided", () => {
+    const improve = (status: "ready" | "applied") =>
+      ({ requested: true, status, base_codebook: "v1.3", applied_version: null, error: null });
+    expect(statusOf({ step: "REPORTED", run_status: "completed", improve: improve("ready") }).label).toBe("Codebook proposal");
+    expect(statusOf({ step: "REPORTED", run_status: "completed", improve: improve("applied") }).label).toBe("Report ready");
   });
 });
 

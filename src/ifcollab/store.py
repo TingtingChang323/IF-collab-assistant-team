@@ -8,6 +8,9 @@ Session layout (data/sessions/<id>/):
     review/export_<reviewer>_<ts>.json, review/diff.json
     events.jsonl                    agent tool calls
     report.md, report.html
+    improve/proposal.json           proposed codebook changes from this review
+
+Codebook changes (data/feedback/codebook_changes/): <old version>_<timestamp>.md snapshots and <new version>.json records.
 """
 
 import json
@@ -118,6 +121,13 @@ class SessionStore:
         _write_atomic(self.dir / "report.md", markdown)
         _write_atomic(self.dir / "report.html", html)
 
+    def write_proposal(self, proposal: dict) -> None:
+        _write_atomic(self.dir / "improve" / "proposal.json", json.dumps(proposal, ensure_ascii=False, indent=1))
+
+    def read_proposal(self) -> dict | None:
+        path = self.dir / "improve" / "proposal.json"
+        return json.loads(path.read_text()) if path.exists() else None
+
     def delete(self) -> None:
         shutil.rmtree(self.dir)
 
@@ -131,7 +141,7 @@ def session_ids(root: Path | None = None) -> list[str]:
     return sorted(p.name for p in root.iterdir() if (p / "session.json").exists()) if root.exists() else []
 
 
-SUMMARY_FIELDS = ("id", "title", "parent", "created", "source", "step", "run_status", "guardrails", "n_utterances")
+SUMMARY_FIELDS = ("id", "title", "parent", "created", "source", "step", "run_status", "guardrails", "n_utterances", "improve")
 
 
 def summaries(root: Path | None = None) -> list[dict]:
@@ -144,3 +154,21 @@ def summaries(root: Path | None = None) -> list[dict]:
         row["title"] = row["title"] or state["source"]
         out.append(row)
     return sorted(out, key=lambda r: r["created"], reverse=True)
+
+
+def write_codebook(text: str, old_text: str, record: dict) -> None:
+    """Snapshot the old codebook and keep a record of the change, then replace codebook.md.
+    `record` needs version and base_version; its snapshot file name is filled in here."""
+    root = config.CODEBOOK_CHANGES_DIR
+    stamp = re.sub(r"[^0-9A-Za-z]", "", record["applied_at"])
+    snapshot = f"{record['base_version']}_{stamp}.md"
+    _write_atomic(root / snapshot, old_text)
+    _write_atomic(root / f"{record['version']}.json", json.dumps({**record, "snapshot": snapshot}, ensure_ascii=False, indent=1))
+    _write_atomic(config.CODEBOOK, text)
+
+
+def codebook_changes() -> list[dict]:
+    """Applied codebook changes, newest first."""
+    root = config.CODEBOOK_CHANGES_DIR
+    records = [json.loads(p.read_text()) for p in root.glob("v*.json")] if root.exists() else []
+    return sorted(records, key=lambda r: r["applied_at"], reverse=True)

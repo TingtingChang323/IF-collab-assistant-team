@@ -53,4 +53,9 @@ describe("review state", () => {
       ],
     });
   });
+
+  it("sends an unchanged set in the agent's order, so the server does not ask the agent to revise it", () => {
+    const state = { u1: { labels: ["B1", "B3"], comment: "" }, u2: { labels: [], comment: "" } };
+    expect(buildExport(session, state).items[0]!.human_labels).toEqual(["B3", "B1"]);
+  });
 });

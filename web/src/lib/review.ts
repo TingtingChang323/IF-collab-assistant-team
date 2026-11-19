@@ -65,12 +65,13 @@ export function buildExport(session: Pick<Session, "id" | "reviewer" | "transcri
     session_id: session.id,
     reviewer: session.reviewer,
     exported_at: now.toISOString(),
-    items: session.transcript.map((u) => ({
-      utt_id: u.utt_id,
-      agent_labels: labelsOf(session.labels.agent[u.utt_id]),
-      human_labels: state[u.utt_id]?.labels ?? [],
-      comment: state[u.utt_id]?.comment ?? "",
-    })),
+    items: session.transcript.map((u) => {
+      const agent = labelsOf(session.labels.agent[u.utt_id]);
+      const human = state[u.utt_id]?.labels ?? [];
+      // The server compares label lists in order: an unchanged set is sent in the agent's order.
+      return { utt_id: u.utt_id, agent_labels: agent, human_labels: sameLabels(agent, human) ? agent : human,
+        comment: state[u.utt_id]?.comment ?? "" };
+    }),
   };
 }
 
