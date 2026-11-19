@@ -145,3 +145,34 @@ def test_report_is_unavailable_until_reported(client):
 def test_invalid_session_ids_return_404(client):
     assert client.get("/api/sessions/nope").status_code == 404
     assert client.get("/api/sessions/a..b").status_code == 404
+
+
+@pytest.fixture
+def web(tmp_path, monkeypatch):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>")
+    (dist / "assets" / "app.js").write_text("console.log(1)")
+    (tmp_path / "secret.txt").write_text("outside dist")
+    monkeypatch.setattr(server, "WEB_DIR", dist)
+    return dist
+
+
+def test_client_routes_get_index_so_a_reload_keeps_the_page(client, web):
+    assert client.get("/sessions/abc").text == "<div id=root></div>"
+    assert client.get("/assets/app.js").text == "console.log(1)"
+
+
+def test_unknown_api_path_is_a_404_not_the_page(client, web):
+    resp = client.get("/api/nope")
+    assert resp.status_code == 404 and resp.headers["content-type"].startswith("application/json")
+
+
+def test_frontend_route_cannot_read_files_outside_dist(client, web):
+    assert "outside dist" not in client.get("/..%2Fsecret.txt").text
+
+
+def test_missing_build_says_how_to_build(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "WEB_DIR", tmp_path / "missing")
+    resp = client.get("/new")
+    assert resp.status_code == 503 and "npm --prefix web run build" in resp.json()["detail"]

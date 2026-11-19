@@ -10,8 +10,11 @@ here in the terminal (and kept in data/sessions/<id>/events.jsonl). --verbose lo
 
 import argparse
 import logging
+import sys
 
 import uvicorn
+
+from ifcollab.config import WEB_DIR
 
 
 def main() -> None:
@@ -19,6 +22,9 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--verbose", action="store_true", help="log full tool arguments and results (DEBUG)")
     args = p.parse_args()
+    if not (WEB_DIR / "index.html").is_file():
+        sys.exit(f"The frontend is not built ({WEB_DIR} is missing). Run:\n"
+                 "    npm --prefix web install && npm --prefix web run build")
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # the Ollama client logs every request otherwise

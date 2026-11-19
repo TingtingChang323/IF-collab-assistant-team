@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Design tokens. Components use only these names (bg-card, text-muted-foreground, …), never raw colors. */
+:root {
+  --background: #f6f5f1;
+  --foreground: #1f2328;
+  --card: #ffffff;
+  --muted: #f0efe9;
+  --muted-foreground: #5f6670;
+  --border: #dedcd5;
+  --primary: #1f5fa8;
+  --primary-foreground: #ffffff;
+  --success: #1d7a4d;
+  --warning: #fdf3dc;
+  --warning-foreground: #7a5200;
+  --destructive: #fce8e6;
+  --destructive-foreground: #a12622;
+  --highlight: #fff0a8;
+  --highlight-foreground: #1f2328;
+  --changed: #fff6dc;
+  --changed-line: #d9a400;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #15171a;
+    --foreground: #e7e8ea;
+    --card: #1e2125;
+    --muted: #272b30;
+    --muted-foreground: #a3a9b2;
+    --border: #33373d;
+    --primary: #6ea8e8;
+    --primary-foreground: #10151b;
+    --success: #5ec797;
+    --warning: #3a2e12;
+    --warning-foreground: #f1cf85;
+    --destructive: #43201e;
+    --destructive-foreground: #f4aca6;
+    --highlight: #5c5116;
+    --highlight-foreground: #fff6c9;
+    --changed: #33290f;
+    --changed-line: #d4a017;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-changed: var(--changed);
+  --color-changed-line: var(--changed-line);
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+}

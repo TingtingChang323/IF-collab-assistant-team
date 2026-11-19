@@ -1,4 +1,4 @@
-"""Local web server: REST endpoints, live progress over server-sent events, and the static frontend.
+"""Local web server: REST endpoints, live progress over server-sent events, and the built frontend (web/dist).
 
 Flow: POST /api/sessions → POST /run (Run 1) → human review in the page → POST /review (saves, then starts Run 2)
 → GET /report.html. Nothing under a session's private/ folder is ever returned.
@@ -14,8 +14,7 @@ import threading
 import ollama
 import pandas as pd
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from ifcollab.agent.loop import current_run, run_agent
 from ifcollab.agent.session import Session
@@ -227,4 +226,15 @@ async def session_events(sid: str, last_event_id: int = Header(0)) -> StreamingR
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+@app.get("/{path:path}", include_in_schema=False)
+def frontend(path: str) -> FileResponse:
+    """Built frontend files; any other page path gets index.html so client-side routes survive a reload."""
+    if path == "api" or path.startswith("api/"):
+        raise HTTPException(404, "Not found.")
+    root = WEB_DIR.resolve()
+    file = (root / path).resolve()
+    if path and file.is_file() and file.is_relative_to(root):
+        return FileResponse(file)
+    if not (root / "index.html").is_file():
+        raise HTTPException(503, "The frontend is not built. Run: npm --prefix web install && npm --prefix web run build")
+    return FileResponse(root / "index.html")

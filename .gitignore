@@ -2,6 +2,10 @@
 document/
 data/sessions/
 
+# Frontend (rebuild with npm --prefix web run build)
+web/node_modules/
+web/dist/
+
 # Secrets
 .env
 

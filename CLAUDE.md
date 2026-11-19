@@ -60,7 +60,7 @@ Currently testing on one public dataset, DeliData:
 - Local only (gitignored): `document/`, `.env` (API keys), `data/sessions/`, `data/feedback/`
 
 ## Tech stack
-Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `num_ctx=16384`, `think=low`, all in `src/ifcollab/config.py`), so transcripts stay on this machine. Agent: own tool loop on `ollama.chat`, no framework. Backend: FastAPI + SSE, bound to 127.0.0.1. Frontend: `web/`, no build step, model and transcript text inserted only as text nodes.
+Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `num_ctx=16384`, `think=low`, all in `src/ifcollab/config.py`), so transcripts stay on this machine. Agent: own tool loop on `ollama.chat`, no framework. Backend: FastAPI + SSE, bound to 127.0.0.1. Frontend: `web/`, Vite + React 18 + TypeScript + Tailwind v4 + TanStack Query; FastAPI serves the build in `web/dist/` (gitignored) with an SPA fallback. Model and transcript text reach the page only as escaped React text (`react/no-danger` lint rule); the report stays in a sandboxed iframe.
 
 ## Data format
 - Labeling output (LLM and human): JSON per utterance, defined in codebook Section 5 (`utt_id`, `labels[{label, rules, evidence, responds_to}]`, `none_rule`, `rationale`)
@@ -77,7 +77,8 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 
 ## File structure
 - `scripts/<pipeline>/`: offline runnable steps, one script per task, run from repo root (e.g. `python scripts/data/download_delidata.py`). Scripts may import `ifcollab`; the platform never imports scripts. Subfolders: `data/` (download, build utterances, select dev set, `label_with_ollama`, `build_labeled_set`, `validate_annotations`, `build_few_shot --check`), `eval_annotation/` (`score_annotations`: annotator vs annotator), `review_annotation/` (`feedback_digest`, `import_feedback`)
-- Start the web app with `python -m ifcollab [--verbose]` (`src/ifcollab/__main__.py`)
+- Build the frontend once (`npm --prefix web install && npm --prefix web run build`), then start the web app with `python -m ifcollab [--verbose]` (`src/ifcollab/__main__.py`; exits if `web/dist` is missing). Frontend dev: `npm --prefix web run dev` (proxies `/api` to :8000). Checks: `npm --prefix web run lint|typecheck|test`
+- This worktree's editable install may point at another checkout: run pytest with `conda run -n if-collab env PYTHONPATH=src pytest`
 - `src/ifcollab/` (layered; each layer imports only from layers above it):
     - `config.py` (paths, model, Ollama options, limits), `store.py` (session files on disk)
     - `domain/`: `behaviors` (loads `behaviors.json`), `codebook`, `few_shot`, `schema`
@@ -85,7 +86,7 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
     - `agent/`: `session` (state machine), `tools` (9 tools), `loop` (own tool loop on `ollama.chat`; malformed tool-call JSON is sent back as a `bad_tool_call` event for retry)
     - `api/server.py`: FastAPI routes + SSE events
     - Add a module only when code is shared by 2+ callers
-- `web/`: frontend (`index.html`, `app.js`, `styles.css`). `tests/`: pytest (domain, labeler, services, store, agent, api)
+- `web/src/`: `api/` (`client`, `types`, `hooks`), `components/` (`ui/` primitives, `layout/`, shared chips/stepper), `pages/` (`NewAnalysis`, `session/`), `lib/` (pure logic + vitest: `highlight`, `review`, `stages`), `styles/index.css` (color tokens, light/dark). `tests/`: pytest (domain, labeler, services, store, agent, api)
 - `skills/collab-behav-assessment/`: `codebook.md` (single source of truth for rules; used by human annotators and the label prompt), `behaviors.json` (the only behavior list: id, name, color, coach-facing definition), `few_shot.jsonl` (examples in the label prompt), `SKILL.md` (agent instructions), `templates/` (`label_prompt.md`, `coach_report.md`)
 - `notebooks/`: exploration only; nothing the pipeline depends on
 - `data/<dataset>/`: one folder per source dataset (now `delidata/`); `raw/` untouched originals, `interim/` merged but uncleaned, `processed/` = `utterances.parquet` + `dialogues.parquet` (from `scripts/data/build_delidata_utterances.py`). `utt_id` = `delidata:<group_id[:8]>:<turn 3 digits>`

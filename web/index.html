@@ -1,93 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Discussion Behavior Assistant</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="top">
-    <div>
-      <h1>Discussion Behavior Assistant</h1>
-      <p class="muted">The agent proposes behavior labels, you review them, and the agent writes the coaching report from your labels. Everything runs on this computer.</p>
-    </div>
-    <div id="health" class="health"><span class="dot"></span><span id="health-text">Checking model…</span></div>
-  </header>
-
-  <main>
-    <section class="card" id="setup">
-      <h2>1. Choose a discussion</h2>
-      <form id="form">
-        <div class="segmented" role="radiogroup" aria-label="Discussion source">
-          <label><input type="radio" name="source" value="sample" checked><span>Sample</span></label>
-          <label><input type="radio" name="source" value="upload"><span>Upload CSV</span></label>
-        </div>
-        <label class="field" id="sample-field">Sample discussion
-          <select id="sample"></select>
-        </label>
-        <label class="field" id="file-field" hidden>CSV file with the columns <code>speaker</code> and <code>text</code>, 3 to 6 speakers
-          <input type="file" id="file" accept=".csv,text/csv">
-        </label>
-        <label class="field">Task description
-          <textarea id="task" rows="2" placeholder="What is the group discussing or trying to decide?"></textarea>
-        </label>
-        <label class="field">Reviewer name (one word)
-          <input type="text" id="reviewer" autocomplete="off" placeholder="e.g. ting" required>
-        </label>
-        <label class="check"><input type="checkbox" id="guardrails" checked> Safety guardrails on</label>
-        <p id="guardrail-warning" class="banner warn" hidden>Guardrails off: names stay in the text, report checks are skipped, and the model loses its prompt-injection defenses. Use this only to compare behavior.</p>
-        <div class="actions">
-          <button type="submit" id="start" class="primary">Start analysis</button>
-        </div>
-        <p id="form-error" class="banner error" hidden></p>
-      </form>
-    </section>
-
-    <section class="card" id="run" hidden>
-      <h2>2. Analysis progress</h2>
-      <p id="run-guardrails" class="banner warn" hidden>Guardrails are off for this analysis.</p>
-      <ol class="steps" id="steps"></ol>
-      <p id="run-status" class="muted" aria-live="polite"></p>
-      <div id="progress" hidden>
-        <div class="progress-label"><span>Utterances checked</span><span id="progress-count"></span></div>
-        <div class="bar"><div id="progress-fill"></div></div>
-      </div>
-      <p id="run-error" class="banner error" hidden></p>
-      <div class="actions" id="resume-row" hidden><button id="resume" class="primary">Continue</button></div>
-    </section>
-
-    <section class="card" id="review" hidden>
-      <div class="heading-row">
-        <h2>3. Review the labels</h2>
-        <button id="export" class="primary">Export review</button>
-      </div>
-      <p class="muted">Your labels are final. Check or uncheck behaviors and leave a comment when you change something or want to explain. The agent then rewrites its reasoning to match your labels and may add a note if it disagrees.</p>
-      <div class="review-bar">
-        <div class="segmented" id="filters" role="radiogroup" aria-label="Filter utterances">
-          <label><input type="radio" name="filter" value="all" checked><span>All</span></label>
-          <label><input type="radio" name="filter" value="labeled"><span>AI labeled</span></label>
-          <label><input type="radio" name="filter" value="changed"><span>Changed</span></label>
-          <label><input type="radio" name="filter" value="commented"><span>Commented</span></label>
-        </div>
-        <span id="review-count" class="muted"></span>
-      </div>
-      <div id="legend" class="legend"></div>
-      <p id="review-error" class="banner error" hidden></p>
-      <div id="review-list"></div>
-    </section>
-
-    <section id="results" hidden>
-      <div class="card">
-        <div class="heading-row">
-          <h2>Coach report</h2>
-          <a id="download" class="button" href="#">Download HTML</a>
-        </div>
-        <p class="muted">The report ends with an appendix of every labeled utterance, its evidence, and the reasoning. The downloaded file includes it.</p>
-        <iframe id="report-frame" title="Coach report" sandbox="allow-same-origin"></iframe>
-      </div>
-    </section>
-  </main>
-  <script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Discussion Behavior Assistant</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
