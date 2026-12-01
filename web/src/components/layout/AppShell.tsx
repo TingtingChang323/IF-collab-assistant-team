@@ -34,7 +34,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh">
       {!collapsed && (
-        <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 border-r bg-card lg:block">
+        <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 lg:block">
           <Sidebar onNavigate={() => undefined} />
         </aside>
       )}
@@ -63,16 +63,16 @@ export function AppShell() {
 }
 
 function Breadcrumb() {
+  const home = useMatch("/");
   const session = useMatch("/sessions/:id");
   const codebook = useMatch("/codebook");
   const changes = useMatch("/codebook/changes");
   const sessions = useSessions();
-  const [area, page] = codebook ? ["Reference", "Codebook"] : changes ? ["Reference", "Codebook changes"]
+  const [area, page] = home ? [null, "Home"] : codebook ? ["Reference", "Codebook"] : changes ? ["Reference", "Codebook changes"]
     : ["Analyses", session ? sessions.data?.find((s) => s.id === session.params.id)?.title ?? "Analysis" : "New analysis"];
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-      <span>{area}</span>
-      <span aria-hidden>›</span>
+      {area && <><span>{area}</span><span aria-hidden>›</span></>}
       <span className="truncate font-medium text-foreground" aria-current="page">{page}</span>
     </nav>
   );

@@ -35,3 +35,11 @@ export const matchesSearch = (s: Pick<SessionSummary, "title" | "source">, query
 
 export const formatTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** The home page's short list: sessions waiting for the coach (or running) first, then the newest. */
+export function recentFirst<T extends Pick<SessionSummary, "step" | "run_status" | "improve" | "created">>(items: readonly T[], limit: number) {
+  const urgent = (s: T) => ["action", "running"].includes(statusOf(s).tone);
+  return [...items]
+    .sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || b.created.localeCompare(a.created))
+    .slice(0, limit);
+}

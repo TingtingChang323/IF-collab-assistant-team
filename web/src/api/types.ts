@@ -7,6 +7,8 @@ export interface Behavior {
   name: string;
   color: string;
   color_dark: string;
+  /** One plain-English line for coaches (behaviors.json). */
+  definition: string;
 }
 
 export interface Sample {

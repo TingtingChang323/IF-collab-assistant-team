@@ -1,36 +1,44 @@
 @import "tailwindcss";
 
-/* Design tokens. Components use only these names (bg-card, text-muted-foreground, …), never raw colors. */
+/* Design tokens. Components use only these names (bg-card, text-muted-foreground, …), never raw colors.
+   Palette from the client's brand art (navy, gold, coral, periwinkle, pink). Text pairs meet WCAG AA. */
 :root {
-  --background: #f6f5f1;
-  --foreground: #1f2328;
+  --background: #f7f7fb;
+  --foreground: #1c2150;
   --card: #ffffff;
-  --muted: #f0efe9;
-  --muted-foreground: #5f6670;
-  --border: #dedcd5;
-  --primary: #1f5fa8;
+  --muted: #eef0f7;
+  --muted-foreground: #565d7e;
+  --border: #dde0ec;
+  --primary: #252f70;
   --primary-foreground: #ffffff;
+  --accent: #efb000; /* shapes only (bars, dots), never text on a light background */
+  --accent-foreground: #1c2150;
+  /* Brand shapes (speech bubbles, icon backgrounds), same in both schemes. Navy text is fine on gold and pink only. */
+  --brand-navy: #252f70;
+  --brand-coral: #f37253;
+  --brand-periwinkle: #546afb;
+  --brand-pink: #fbaca2;
   --success: #1d7a4d;
   --warning: #fdf3dc;
   --warning-foreground: #7a5200;
   --destructive: #fce8e6;
   --destructive-foreground: #a12622;
-  --highlight: #fff0a8;
-  --highlight-foreground: #1f2328;
+  --highlight: #fbeec4;
+  --highlight-foreground: #1c2150;
   --changed: #fff6dc;
-  --changed-line: #d9a400;
+  --changed-line: #efb000;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #15171a;
-    --foreground: #e7e8ea;
-    --card: #1e2125;
-    --muted: #272b30;
-    --muted-foreground: #a3a9b2;
-    --border: #33373d;
-    --primary: #6ea8e8;
-    --primary-foreground: #10151b;
+    --background: #0f1336;
+    --foreground: #e8eaf6;
+    --card: #171c47;
+    --muted: #20265a;
+    --muted-foreground: #a9afd3;
+    --border: #2c3368;
+    --primary: #8fa0ff;
+    --primary-foreground: #0f1336;
     --success: #5ec797;
     --warning: #3a2e12;
     --warning-foreground: #f1cf85;
@@ -43,6 +51,26 @@
   }
 }
 
+/* Navy brand surfaces (sidebar, page banners) in both color schemes; children keep using the same token names.
+   The background matches the navy in the client's logo art, so the logo images blend in. */
+.navy-theme {
+  --background: #252f70;
+  --foreground: #ffffff;
+  --card: #252f70;
+  --muted: #333d86;
+  --muted-foreground: #c3c8ec;
+  --border: #3d4794;
+  --primary: #efb000;
+  --primary-foreground: #1c2150;
+  --success: #6fd3a3;
+  --warning: #3a2e12;
+  --warning-foreground: #f1cf85;
+  --destructive: #43201e;
+  --destructive-foreground: #f4aca6;
+}
+/* The current page's link (NavLink sets aria-current) gets a gold bar. */
+.navy-theme [aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,6 +80,12 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-coral: var(--brand-coral);
+  --color-brand-periwinkle: var(--brand-periwinkle);
+  --color-brand-pink: var(--brand-pink);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
@@ -62,11 +96,14 @@
   --color-changed: var(--changed);
   --color-changed-line: var(--changed-line);
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Lexend Variable", system-ui, -apple-system, "Segoe UI", sans-serif; /* bundled, no network */
+  --shadow-card: 0 1px 2px rgb(28 33 80 / 0.05), 0 4px 16px rgb(28 33 80 / 0.06);
 }
 
 @layer base {
   * { @apply border-border; }
   body { @apply bg-background text-foreground font-sans antialiased; }
+  h1, h2, h3 { @apply font-heading tracking-tight; }
 }
 
 /* Codebook Markdown: scoped typography (no plugin), using the same tokens. */

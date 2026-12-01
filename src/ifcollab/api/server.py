@@ -204,7 +204,8 @@ def health() -> dict:
 
 @app.get("/api/behaviors")
 def get_behaviors() -> list[dict]:
-    return [{"id": b.id, "name": b.name, "color": b.color, "color_dark": b.color_dark} for b in behaviors.behaviors()]
+    return [{"id": b.id, "name": b.name, "color": b.color, "color_dark": b.color_dark, "definition": b.definition}
+            for b in behaviors.behaviors()]
 
 
 @app.get("/api/codebook")

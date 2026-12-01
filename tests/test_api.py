@@ -44,7 +44,9 @@ def export(s, human=None):
 
 def test_behaviors_come_from_behaviors_json(client):
     from ifcollab.domain import behaviors
-    assert [b["id"] for b in client.get("/api/behaviors").json()] == behaviors.ids()
+    got = client.get("/api/behaviors").json()
+    assert [b["id"] for b in got] == behaviors.ids()
+    assert all(b["definition"] for b in got)  # the home page explains each behavior to coaches with this line
 
 
 def test_no_passcode_set_means_local_use_needs_no_login(client):

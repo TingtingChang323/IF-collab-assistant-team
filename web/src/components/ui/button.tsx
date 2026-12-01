@@ -13,7 +13,7 @@ export const buttonVariants = cva(
         outline: "border bg-card hover:bg-muted",
         ghost: "hover:bg-muted",
       },
-      size: { md: "h-9 px-4", sm: "h-8 px-3 text-xs" },
+      size: { lg: "h-11 px-5 text-base", md: "h-9 px-4", sm: "h-8 px-3 text-xs" },
     },
     defaultVariants: { variant: "outline", size: "md" },
   },

@@ -1,14 +1,19 @@
-import { useState, type FormEvent } from "react";
+import { FileText, ShieldAlert, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCreateSession, useSamples } from "@/api/hooks";
+import { BrandBanner } from "@/components/brand";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { Segmented } from "@/components/ui/segmented";
+import { cn } from "@/lib/utils";
 
 type Source = "sample" | "upload";
-const SOURCES = [{ value: "sample", label: "Sample" }, { value: "upload", label: "Upload CSV" }] as const;
+const SOURCES: { value: Source; icon: LucideIcon; title: string; text: string }[] = [
+  { value: "sample", icon: FileText, title: "Sample discussion", text: "A ready-made group chat to try the workflow." },
+  { value: "upload", icon: Upload, title: "Upload a CSV", text: "Your own transcript, 3 to 6 speakers." },
+];
 
 export function NewAnalysis() {
   const navigate = useNavigate();
@@ -52,48 +57,106 @@ export function NewAnalysis() {
 
   const error = formError || create.error?.message || samples.error?.message;
   return (
-    <Card>
-      <CardHeader title="Collaborative Behavior Assessment" />
-      <form onSubmit={submit} className="space-y-4">
-        <Segmented label="Discussion source" value={source} options={SOURCES} onChange={changeSource} />
-        {source === "sample" ? (
-          <Field label="Sample discussion">
-            <Select value={sample?.id ?? ""} onChange={(e) => { setSampleId(e.target.value); setTask(undefined); }}>
-              {samples.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          </Field>
-        ) : (
-          <Field label="CSV file" hint={<>Columns <code>speaker</code> and <code>text</code>, 3 to 6 speakers.</>}>
-            <Input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          </Field>
-        )}
-        <Field label="Title" hint="Shown in the analysis list. Leave empty to use the sample or file name.">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="off"
-            placeholder={source === "sample" ? sample?.name : file?.name.replace(/\.csv$/i, "")} />
-        </Field>
-        <Field label="Task description">
-          <Textarea rows={2} value={taskValue} onChange={(e) => setTask(e.target.value)}
-            placeholder="What is the group discussing or trying to decide?" />
-        </Field>
-        <Field label="Reviewer name (one word)">
-          <Input className="max-w-64" value={reviewer} onChange={(e) => setReviewer(e.target.value)}
-            autoComplete="off" placeholder="e.g. ting" required />
-        </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={guardrails} onChange={(e) => setGuardrails(e.target.checked)} className="size-4 accent-primary" />
-          Safety guardrails on
-        </label>
-        {!guardrails && (
-          <Alert variant="warning">
-            Guardrails off: names stay in the text, report checks are skipped, and the model loses its prompt-injection
-            defenses. Use this only to compare behavior.
-          </Alert>
-        )}
-        <Button type="submit" variant="primary" disabled={create.isPending}>
-          {create.isPending ? "Starting…" : "Start analysis"}
-        </Button>
-        {error && <Alert>{error}</Alert>}
-      </form>
-    </Card>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <BrandBanner>
+        <h1 className="text-2xl font-semibold sm:text-3xl">New analysis</h1>
+        <p className="mt-2 text-muted-foreground">
+          Choose a discussion, then review the agent's labels before it writes the coach report.
+        </p>
+      </BrandBanner>
+
+      <Card>
+        <form onSubmit={submit} className="space-y-8">
+          <Step n={1} title="Choose a discussion">
+            <div role="radiogroup" aria-label="Discussion source" className="grid gap-3 sm:grid-cols-2">
+              {SOURCES.map(({ value, icon: Icon, title: label, text }) => (
+                <label key={value} className={cn("flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors",
+                  "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                  source === value ? "border-primary bg-accent/10" : "hover:bg-muted")}>
+                  <input type="radio" name="source" value={value} checked={source === value}
+                    onChange={() => changeSource(value)} className="sr-only" />
+                  <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+                  <span className="text-sm">
+                    <span className="block font-semibold">{label}</span>
+                    <span className="mt-0.5 block text-muted-foreground">{text}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {source === "sample" ? (
+              <Field label="Sample discussion">
+                <Select value={sample?.id ?? ""} onChange={(e) => { setSampleId(e.target.value); setTask(undefined); }}>
+                  {samples.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </Select>
+              </Field>
+            ) : (
+              <Field label="CSV file" hint={<>Columns <code>speaker</code> and <code>text</code>.</>}>
+                <Input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </Field>
+            )}
+            <Field label="Task description" hint="What the group is discussing or trying to decide. The agent reads it as context.">
+              <Textarea rows={2} value={taskValue} onChange={(e) => setTask(e.target.value)}
+                placeholder="e.g. Should the city close downtown streets to cars on weekends?" />
+            </Field>
+            <Field label="Title" hint="Shown in the analysis list. Leave empty to use the sample or file name.">
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="off"
+                placeholder={source === "sample" ? sample?.name : file?.name.replace(/\.csv$/i, "")} />
+            </Field>
+          </Step>
+
+          <Step n={2} title="Review and safety">
+            <Field label="Reviewer name (one word)" hint="Saved with your review, so later changes can be traced.">
+              <Input className="max-w-64" value={reviewer} onChange={(e) => setReviewer(e.target.value)}
+                autoComplete="off" placeholder="e.g. ting" required />
+            </Field>
+            <GuardrailsToggle on={guardrails} onChange={setGuardrails} />
+          </Step>
+
+          <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-end">
+            {error && <Alert className="sm:mr-auto">{error}</Alert>}
+            <Button type="submit" variant="primary" size="lg" disabled={create.isPending}>
+              {create.isPending ? "Starting…" : "Start analysis"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-4">
+      <legend className="mb-4 flex items-center gap-3 font-heading text-lg font-semibold">
+        <span aria-hidden className="flex size-8 items-center justify-center rounded-full rounded-bl-none bg-accent text-sm text-accent-foreground">
+          {n}
+        </span>
+        {title}
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/** The guardrails switch. Turning it off is allowed (the with/without demo) but made hard to miss. */
+function GuardrailsToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const Icon = on ? ShieldCheck : ShieldAlert;
+  return (
+    <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+      "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+      on ? "bg-muted/60" : "border-warning-foreground/40 bg-warning")}>
+      <Icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", on ? "text-success" : "text-warning-foreground")} />
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="block font-semibold">Safety guardrails {on ? "on" : "off"}</span>
+        <span className={cn("mt-0.5 block", on ? "text-muted-foreground" : "text-warning-foreground")}>
+          {on ? "Names are removed, the model is defended against prompt injection, and every report is checked."
+            : "Names stay in the text, report checks are skipped, and the model loses its prompt-injection defenses. Use this only to compare."}
+        </span>
+      </span>
+      <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-border transition-colors peer-checked:bg-success
+        after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform
+        peer-checked:after:translate-x-5" />
+    </label>
   );
 }

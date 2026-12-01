@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByDate, matchesSearch, statusOf } from "./sessions";
+import { groupByDate, matchesSearch, recentFirst, statusOf } from "./sessions";
 
 describe("statusOf", () => {
   it("shows a failure even at a resting step, so a broken run is never mistaken for one awaiting review", () => {
@@ -39,4 +39,22 @@ it("search matches title or source, ignoring case", () => {
   expect(matchesSearch(s, "WEEK")).toBe(true);
   expect(matchesSearch(s, "28a7")).toBe(true);
   expect(matchesSearch(s, "week 4")).toBe(false);
+});
+
+describe("recentFirst", () => {
+  const s = (created: string, step: "REPORTED" | "AWAITING_REVIEW") =>
+    ({ created, step, run_status: "completed", improve: null }) as const;
+
+  it("puts a discussion waiting for the coach's review above newer finished ones, so it is not forgotten", () => {
+    const waiting = s("2026-11-01T10:00:00Z", "AWAITING_REVIEW");
+    const newer = s("2026-11-20T10:00:00Z", "REPORTED");
+    expect(recentFirst([newer, waiting], 2)).toEqual([waiting, newer]);
+  });
+
+  it("otherwise shows the newest first and only as many as asked", () => {
+    const old = s("2026-11-01T10:00:00Z", "REPORTED");
+    const mid = s("2026-11-10T10:00:00Z", "REPORTED");
+    const recent = s("2026-11-20T10:00:00Z", "REPORTED");
+    expect(recentFirst([old, recent, mid], 2)).toEqual([recent, mid]);
+  });
 });

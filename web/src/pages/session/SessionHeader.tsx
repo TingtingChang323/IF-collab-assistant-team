@@ -67,7 +67,7 @@ export function SessionHeader({ session }: { session: Session }) {
       {rerun.error && <Alert>{rerun.error.message}</Alert>}
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
         {dialog === "rename" && <RenameDialog session={session} onDone={() => setDialog(null)} />}
-        {dialog === "delete" && <DeleteDialog session={session} onDone={() => navigate("/new")} />}
+        {dialog === "delete" && <DeleteDialog session={session} onDone={() => navigate("/")} />}
       </Dialog>
     </header>
   );
