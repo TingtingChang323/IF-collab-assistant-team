@@ -60,7 +60,7 @@ Currently testing on one public dataset, DeliData:
 - Local only (gitignored): `document/`, `.env` (API keys), `data/sessions/`, `data/feedback/`
 
 ## Tech stack
-Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `num_ctx=16384`, `think=low`, all in `src/ifcollab/config.py`), so transcripts stay on this machine. Agent: own tool loop on `ollama.chat`, no framework. Backend: FastAPI + SSE, bound to 127.0.0.1. Frontend: `web/`, Vite + React 18 + TypeScript + Tailwind v4 + TanStack Query; FastAPI serves the build in `web/dist/` (gitignored) with an SPA fallback. Model and transcript text reach the page only as escaped React text (`react/no-danger` lint rule); the report stays in a sandboxed iframe.
+Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `num_ctx=16384`, `think=low`, all in `src/ifcollab/config.py`), so transcripts stay on this machine. Agent: own tool loop on `ollama.chat`, no framework. Backend: FastAPI + SSE, bound to 127.0.0.1. Live app (decided 2026-12-01, approved by TA): a Cloudflare Tunnel to that port, with `IF_PASSCODE` set (HTTP Basic Auth on every request; unset = no login for local use); synthetic data only. Frontend: `web/`, Vite + React 18 + TypeScript + Tailwind v4 + TanStack Query; FastAPI serves the build in `web/dist/` (gitignored) with an SPA fallback. Model and transcript text reach the page only as escaped React text (`react/no-danger` lint rule); the report stays in a sandboxed iframe.
 
 ## Data format
 - Labeling output (LLM and human): JSON per utterance, defined in codebook Section 5 (`utt_id`, `labels[{label, rules, evidence, responds_to}]`, `none_rule`, `rationale`)
@@ -80,7 +80,7 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 - Build the frontend once (`npm --prefix web install && npm --prefix web run build`), then start the web app with `python -m ifcollab [--verbose]` (`src/ifcollab/__main__.py`; exits if `web/dist` is missing). Frontend dev: `npm --prefix web run dev` (proxies `/api` to :8000). Checks: `npm --prefix web run lint|typecheck|test`
 - This worktree's editable install may point at another checkout: run pytest with `conda run -n if-collab env PYTHONPATH=src pytest`
 - `src/ifcollab/` (layered; each layer imports only from layers above it):
-    - `config.py` (paths, model, Ollama options, limits), `store.py` (session files on disk)
+    - `config.py` (paths, model, Ollama options, passcode, limits), `store.py` (session files on disk)
     - `domain/`: `behaviors` (loads `behaviors.json`), `codebook`, `few_shot`, `schema`
     - `services/`: `deid`, `identify/` (`base` interface + `llm` Ollama identifier), `validation`, `review` (export + diff), `metrics`, `report`, `digest`, `codebook_update` (build_context → propose (only LLM call; required `target` field) → validate (rule ids, old text from the file, next free id, no 6-word copy of the transcript, no Speaker X) → apply (only that line + version lines, refused if the codebook changed since the proposal or a run is active))
     - `agent/`: `session` (state machine), `tools` (9 tools), `loop` (own tool loop on `ollama.chat`; malformed tool-call JSON is sent back as a `bad_tool_call` event for retry)

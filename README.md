@@ -65,6 +65,7 @@ Reproduce: `python scripts/eval_annotation/score_annotations.py --run 1110_dev -
 - **No judgments about individuals:** the report describes the group, never ranks students, and never labels tone or personality. Code rejects report text that contains names.
 - **Grounded output:** every label carries a verbatim quote that code verifies.
 - **Guardrails you can see:** a UI toggle runs the same transcript with and without protections (name removal, prompt-injection defense, evidence checks) to show what each one prevents.
+- **Why the live app is hosted this way:** to keep transcripts off third-party servers and the model local, the app runs on a team laptop and is shared through a Cloudflare Tunnel that exposes only the app's port and requires a passcode. The hosted version uses synthetic or de-identified discussions only.
 - **Known limits:** trained and tested on puzzle-solving chats, not classroom speech; rare behaviors (B3) have too few examples to score reliably.
 
 ## Run it
@@ -84,6 +85,14 @@ python -m ifcollab                                    # open http://127.0.0.1:80
 ```
 Pick a sample discussion, press **Start analysis**, review the labels, and read the report. For the guardrail demo, run the `Guardrail demo` sample with **Safety guardrails** on, then off.
 Tests: `python -m pytest` and `npm --prefix web run test`.
+
+**Share with a public link** (optional; synthetic data only)
+```bash
+brew install cloudflared                              # once
+IF_PASSCODE=<choose-a-passcode> python -m ifcollab    # every request now needs the passcode
+cloudflared tunnel --url http://127.0.0.1:8000        # prints a public https://….trycloudflare.com link
+```
+Visitors enter the passcode as the password (any username). Share it directly, never in the repo. The link changes each time the tunnel restarts.
 
 ## Repository layout
 ```

@@ -5,22 +5,24 @@ Flow: POST /api/sessions → POST /run (Run 1) → human review in the page → 
 """
 
 import asyncio
+import base64
 import io
 import json
 import logging
 import re
+import secrets
 import threading
 from pathlib import Path
 
 import ollama
 import pandas as pd
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from ifcollab.agent.loop import current_run, run_agent
 from ifcollab.agent.session import Session
-from ifcollab.config import DEMO_DIR, GOLD_DIR, MODEL, SESSIONS_DIR, WEB_DIR
+from ifcollab.config import DEMO_DIR, GOLD_DIR, MODEL, PASSCODE, SESSIONS_DIR, WEB_DIR
 from ifcollab.domain import behaviors, codebook
 from ifcollab.services.validation import validate_transcript
 from ifcollab.services import codebook_update
@@ -35,6 +37,25 @@ TERMINAL_EVENTS = {"done", "failed"}
 log = logging.getLogger("ifcollab.api")
 
 app = FastAPI(title="IF Collaborative Behavior Assistant")
+
+
+def _passcode_ok(authorization: str) -> bool:
+    """HTTP Basic Auth: any username; the password must equal PASSCODE."""
+    scheme, _, encoded = authorization.partition(" ")
+    try:
+        password = base64.b64decode(encoded, validate=True).decode().partition(":")[2]
+    except ValueError:  # bad base64 or bad UTF-8
+        return False
+    return scheme.lower() == "basic" and secrets.compare_digest(password.encode(), PASSCODE.encode())
+
+
+@app.middleware("http")
+async def require_passcode(request: Request, call_next):
+    """With IF_PASSCODE set (public tunnel link), every request, page and API alike, needs the passcode.
+    The browser asks once and resends it, so the frontend needs no login code."""
+    if PASSCODE and not _passcode_ok(request.headers.get("authorization", "")):
+        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Coach report demo"'})
+    return await call_next(request)
 
 
 class RunManager:

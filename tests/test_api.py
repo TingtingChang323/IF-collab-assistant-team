@@ -47,6 +47,28 @@ def test_behaviors_come_from_behaviors_json(client):
     assert [b["id"] for b in client.get("/api/behaviors").json()] == behaviors.ids()
 
 
+def test_no_passcode_set_means_local_use_needs_no_login(client):
+    assert client.get("/api/behaviors").status_code == 200
+
+
+@pytest.mark.parametrize("auth,status", [
+    (None, 401),                                       # a stranger who found the tunnel link
+    (("judge", "wrong"), 401),
+    (("anyone", "demo-pass"), 200),                    # the username is ignored; only the passcode matters
+])
+def test_passcode_guards_the_public_link(client, monkeypatch, auth, status):
+    monkeypatch.setattr(server, "PASSCODE", "demo-pass")
+    r = client.get("/api/behaviors", auth=auth)
+    assert r.status_code == status
+    if status == 401:  # the header makes the browser show its login box
+        assert r.headers["www-authenticate"].startswith("Basic")
+
+
+def test_malformed_auth_header_is_rejected_not_crashed(client, monkeypatch):
+    monkeypatch.setattr(server, "PASSCODE", "demo-pass")
+    assert client.get("/api/behaviors", headers={"Authorization": "Basic %%%"}).status_code == 401
+
+
 def test_samples_are_demo_csvs_only(client):
     ids = [s["id"] for s in client.get("/api/samples").json()]
     assert server.GUARDRAIL_DEMO in ids and len(ids) == 3

@@ -22,6 +22,9 @@ THINK = os.environ.get("IF_THINK", "low")
 # temperature: Ollama model defaults can be 1. num_ctx: must fit the codebook (about 6.5K tokens).
 OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 16384}
 
+# Set only when the app is shared through a public tunnel; every request then needs it. Never commit it.
+PASSCODE = os.environ.get("IF_PASSCODE")
+
 MAX_REPAIRS = 2  # extra labeling attempts after the first one fails validation
 MAX_TURNS = 40  # agent loop limit
 
