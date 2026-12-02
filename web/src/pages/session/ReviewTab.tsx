@@ -60,18 +60,18 @@ export function ReviewTab({ session, onRunStarted }: { session: Session; onRunSt
   return (
     <Card>
       <CardHeader title="Review the labels"
-        description="Your labels are final. Toggle behaviors and leave a comment when you change something or want to explain. The agent then rewrites its reasoning to match your labels and may add a note if it disagrees."
+        description="Check the evidence and adjust the suggested labels. Your labels are used in the final report."
         action={<Button variant="primary" onClick={() => setConfirming(true)}>Submit review</Button>} />
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <SubmitReviewDialog counts={counts} pending={submit.isPending} error={submit.error?.message} onSubmit={send} />
       </Dialog>
-      <div className="sticky top-0 z-10 -mx-5 mb-2 space-y-2 border-b bg-card/95 px-5 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-0 z-10 -mx-4 mb-2 space-y-2 border-y bg-card px-4 py-2.5 sm:-mx-5 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Segmented label="Filter utterances" value={filter} options={FILTERS} onChange={setFilter} />
           <span className="text-sm text-muted-foreground" aria-live="polite">
             {counts.changed} changed · {counts.commented} commented · {counts.total} utterances
           </span>
-          <Button size="sm" className="ml-auto" aria-pressed={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>
+          <Button size="sm" className="sm:ml-auto" aria-pressed={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>
             <BookOpen aria-hidden />Codebook
           </Button>
         </div>

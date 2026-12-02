@@ -4,6 +4,7 @@ import { useCodebook } from "@/api/hooks";
 import { CodebookMarkdown, revealAnchor } from "@/components/CodebookMarkdown";
 import { RuleResults } from "@/components/CodebookSheet";
 import { Alert } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ruleAnchor, searchRules, sections } from "@/lib/codebook";
 import { cn } from "@/lib/utils";
@@ -27,20 +28,31 @@ export function CodebookPage() {
 
   const results = searchRules(codebook.data.rules, query);
   return (
-    <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:self-start lg:overflow-y-auto">
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search rules"
-          aria-label="Search rules"
-          className="mb-3 h-8 w-full rounded-md border bg-card px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary" />
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="page-title">Codebook</h1>
+          <p className="page-description">Definitions and rules for labeling discussion behaviors.</p>
+        </div>
+        <Link to="/codebook/changes" className={buttonVariants()}>Version history</Link>
+      </header>
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">Contents</h2>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search rules"
+            aria-label="Search rules"
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary sm:w-60" />
+        </div>
         {query ? (
-          <RuleResults results={results} onOpen={(id) => navigate({ hash: ruleAnchor(id) })} />
+          <div className="mt-3"><RuleResults results={results} onOpen={(id) => navigate({ hash: ruleAnchor(id) })} /></div>
         ) : (
-          <nav aria-label="Codebook contents">
-            <ul className="space-y-0.5 text-sm">
+          <nav aria-label="Codebook contents" className="mt-3">
+            <ul className="flex flex-wrap gap-1.5 text-sm">
               {outline.map((s) => (
                 <li key={s.id}>
-                  <Link to={{ hash: s.id }} className={cn("block rounded px-2 py-1 hover:bg-muted",
-                    s.level === 3 && "pl-5 text-muted-foreground", location.hash === `#${s.id}` && "bg-muted font-medium text-foreground")}>
+                  <Link to={{ hash: s.id }} aria-current={location.hash === `#${s.id}` ? "location" : undefined}
+                    className={cn("block rounded-md border px-2.5 py-1.5 hover:bg-muted",
+                      s.level === 3 && "text-muted-foreground", location.hash === `#${s.id}` && "bg-selection font-medium text-foreground")}>
                     {s.title}
                   </Link>
                 </li>
@@ -48,11 +60,8 @@ export function CodebookPage() {
             </ul>
           </nav>
         )}
-      </aside>
-      <Card>
-        <p className="mb-2 text-right text-sm">
-          <Link to="/codebook/changes" className="text-primary underline">Version history</Link>
-        </p>
+      </Card>
+      <Card className="sm:p-7">
         <div ref={body}>
           <CodebookMarkdown markdown={codebook.data.markdown} />
         </div>

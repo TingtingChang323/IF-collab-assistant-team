@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
-/* Design tokens. Components use only these names (bg-card, text-muted-foreground, …), never raw colors.
-   Palette from the client's brand art (navy, gold, coral, periwinkle, pink). Text pairs meet WCAG AA. */
+/* Shared workspace colors based on the Foundation's navy, gold, and supporting palette. */
 :root {
-  --background: #f7f7fb;
+  --background: #f6f7fc;
   --foreground: #1c2150;
   --card: #ffffff;
-  --muted: #eef0f7;
-  --muted-foreground: #565d7e;
-  --border: #dde0ec;
+  --selection: #edf0ff;
+  --muted: #f1f2f8;
+  --muted-foreground: #555d77;
+  --border: #dfe2ee;
   --primary: #252f70;
   --primary-foreground: #ffffff;
   --accent: #efb000; /* shapes only (bars, dots), never text on a light background */
@@ -31,14 +31,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f1336;
+    --background: #171a26;
     --foreground: #e8eaf6;
-    --card: #171c47;
-    --muted: #20265a;
+    --card: #202435;
+    --selection: #313853;
+    --muted: #292e43;
     --muted-foreground: #a9afd3;
-    --border: #2c3368;
-    --primary: #8fa0ff;
-    --primary-foreground: #0f1336;
+    --border: #3a415b;
+    --primary: #aeb8ff;
+    --primary-foreground: #171a26;
     --success: #5ec797;
     --warning: #3a2e12;
     --warning-foreground: #f1cf85;
@@ -51,8 +52,7 @@
   }
 }
 
-/* Navy brand surfaces (sidebar, page banners) in both color schemes; children keep using the same token names.
-   The background matches the navy in the client's logo art, so the logo images blend in. */
+/* Keep the Foundation header consistent across color schemes. */
 .navy-theme {
   --background: #252f70;
   --foreground: #ffffff;
@@ -68,13 +68,12 @@
   --destructive: #43201e;
   --destructive-foreground: #f4aca6;
 }
-/* The current page's link (NavLink sets aria-current) gets a gold bar. */
-.navy-theme [aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-selection: var(--selection);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -108,7 +107,9 @@
 
 /* Codebook Markdown: scoped typography (no plugin), using the same tokens. */
 @layer components {
-  .codebook { @apply text-sm leading-relaxed; }
+  .page-title { @apply text-2xl leading-tight font-semibold sm:text-3xl; }
+  .page-description { @apply mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base; }
+  .codebook { @apply max-w-prose text-sm leading-relaxed sm:text-base; }
   .codebook h1 { @apply mb-2 text-xl font-bold; }
   .codebook h2 { @apply mt-8 mb-2 scroll-mt-16 border-b pb-1 text-lg font-semibold; }
   .codebook h3 { @apply mt-6 mb-2 scroll-mt-16 text-base font-semibold; }

@@ -16,10 +16,10 @@ export function ReportTab({ sessionId }: { sessionId: string }) {
   return (
     <Card>
       <CardHeader title="Coach report"
-        description="The report ends with an appendix of every labeled utterance, its evidence, and the reasoning. The downloaded file includes it."
+        description="Includes the discussion summary, coaching feedback, and an evidence appendix."
         action={<a className={buttonVariants()} href={`${url}?download=true`}><Download aria-hidden />Download HTML</a>} />
       <iframe ref={frame} src={url} title="Coach report" sandbox="allow-same-origin" onLoad={fitToContent}
-        className="h-[900px] w-full rounded-lg border bg-white" />
+        className="block h-[900px] w-full rounded-md border bg-white" />
     </Card>
   );
 }

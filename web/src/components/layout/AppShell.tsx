@@ -1,79 +1,58 @@
-import { Menu, PanelLeft } from "lucide-react";
-import { useState } from "react";
-import { Outlet, useMatch } from "react-router-dom";
-import { useSessions } from "@/api/hooks";
-import { Button } from "@/components/ui/button";
-import { Dialog, DrawerContent } from "@/components/ui/dialog";
-import { Sidebar } from "./Sidebar";
+import { Plus } from "lucide-react";
+import { Link, NavLink, Outlet, useMatch } from "react-router-dom";
+import { IfMark } from "@/components/brand";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { HealthDot } from "./HealthDot";
 
-const COLLAPSED_KEY = "sidebar-collapsed";
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** Sidebar on wide screens (collapsible, remembered), a drawer on small ones. */
 export function AppShell() {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    try {
-      localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
-    } catch {
-      /* a preference only */
-    }
-  };
-
-  return (
-    <div className="flex min-h-dvh">
-      {!collapsed && (
-        <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 lg:block">
-          <Sidebar onNavigate={() => undefined} />
-        </aside>
-      )}
-      <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DrawerContent title="Analyses">
-          <Sidebar onNavigate={() => setDrawerOpen(false)} />
-        </DrawerContent>
-      </Dialog>
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur">
-          <Button variant="ghost" size="sm" className="lg:hidden" aria-label="Open analyses" onClick={() => setDrawerOpen(true)}>
-            <Menu />
-          </Button>
-          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={toggle}
-            aria-label={collapsed ? "Show sidebar" : "Hide sidebar"} aria-pressed={!collapsed}>
-            <PanelLeft />
-          </Button>
-          <Breadcrumb />
-        </header>
-        <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-          <Outlet />
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function Breadcrumb() {
-  const home = useMatch("/");
   const session = useMatch("/sessions/:id");
-  const codebook = useMatch("/codebook");
-  const changes = useMatch("/codebook/changes");
-  const sessions = useSessions();
-  const [area, page] = home ? [null, "Home"] : codebook ? ["Reference", "Codebook"] : changes ? ["Reference", "Codebook changes"]
-    : ["Analyses", session ? sessions.data?.find((s) => s.id === session.params.id)?.title ?? "Analysis" : "New analysis"];
+  const links = [
+    { to: "/", label: "Analyses", sectionActive: Boolean(session) },
+    { to: "/codebook", label: "Codebook" },
+    { to: "/codebook/changes", label: "Codebook changes" },
+  ];
+
   return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-      {area && <><span>{area}</span><span aria-hidden>›</span></>}
-      <span className="truncate font-medium text-foreground" aria-current="page">{page}</span>
-    </nav>
+    <div className="min-h-dvh">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-card focus:p-3">
+        Skip to content
+      </a>
+      <header className="navy-theme bg-background text-foreground">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 sm:px-8
+          lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <Link to="/" className="flex w-fit min-w-0 items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-accent">
+            <IfMark className="h-8 shrink-0 sm:h-9" />
+            <span className="min-w-0">
+              <span className="block text-sm leading-tight font-semibold">Interactivity Foundation</span>
+              <span className="hidden text-xs text-muted-foreground sm:block">Discussion Behavior Assistant</span>
+            </span>
+          </Link>
+          <nav aria-label="Main navigation" className="col-span-2 row-start-2 flex flex-wrap items-stretch gap-x-3 whitespace-nowrap
+            sm:gap-x-6 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:self-stretch">
+            {links.map(({ to, label, sectionActive }) => (
+              <NavLink key={to} to={to} end
+                className={({ isActive }) => cn("flex min-h-10 items-center border-b-[3px] px-0.5 pt-[3px] text-xs font-medium sm:text-sm",
+                  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                  isActive || sectionActive ? "border-accent text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="col-start-2 row-start-1 flex items-center justify-end gap-4 lg:col-start-3">
+            <div className="hidden xl:block"><HealthDot /></div>
+            <Link to="/new" className={cn(buttonVariants({ variant: "primary" }), "px-2.5 sm:px-3")}>
+              <Plus aria-hidden />New analysis
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl space-y-5 px-4 py-8 focus:outline-none sm:px-8 sm:py-10">
+        <Outlet />
+      </main>
+      <footer className="mx-auto max-w-5xl px-4 pb-6 sm:px-8 xl:hidden">
+        <HealthDot />
+      </footer>
+    </div>
   );
 }

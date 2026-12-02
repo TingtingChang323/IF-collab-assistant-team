@@ -22,7 +22,7 @@ export function RunProgress({ session, live, onRunStarted }: RunProgressProps) {
   const canRun = !running && session.next_run !== null;
 
   return (
-    <div className="space-y-3">
+    <section className="space-y-3" aria-label="Analysis progress">
       <StageStepper step={step} />
       {status && <p className="text-sm text-muted-foreground" aria-live="polite">{status}</p>}
       {running && live.progress && (
@@ -45,6 +45,6 @@ export function RunProgress({ session, live, onRunStarted }: RunProgressProps) {
           {session.step === "UPLOADED" && !failed ? "Start" : "Continue"}
         </Button>
       )}
-    </div>
+    </section>
   );
 }

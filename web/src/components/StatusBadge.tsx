@@ -13,7 +13,7 @@ const TONE: Record<StatusTone, string> = {
 export function StatusBadge({ session, className }: { session: Pick<SessionSummary, "step" | "run_status" | "improve">; className?: string }) {
   const { label, tone } = statusOf(session);
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-semibold whitespace-nowrap", TONE[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", TONE[tone], className)}>
       {tone === "running" && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current" />}
       {label}
     </span>

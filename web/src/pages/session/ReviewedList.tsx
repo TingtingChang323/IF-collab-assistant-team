@@ -30,9 +30,9 @@ export function ReviewedList({ session }: { session: Session }) {
         const d = diff.get(u.utt_id);
         const ids = labelsOf(rec);
         return (
-          <article key={u.utt_id} aria-label={`Turn ${u.turn}, ${u.speaker}`} className="border-b py-3">
-            <div className="text-xs text-muted-foreground">{u.turn}. {u.speaker}</div>
-            <p className="mt-0.5 [overflow-wrap:anywhere]">
+          <article key={u.utt_id} aria-label={`Turn ${u.turn}, ${u.speaker}`} className="border-b py-4 last:border-b-0">
+            <div className="text-xs font-semibold text-muted-foreground">{u.turn}. {u.speaker}</div>
+            <p className="mt-1.5 text-sm leading-relaxed [overflow-wrap:anywhere]">
               <HighlightedText text={u.text} evidence={rec?.labels.map((l) => l.evidence) ?? []} />
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
