@@ -20,14 +20,14 @@ export function OverviewTab({ session }: { session: Session }) {
         </dl>
       </Card>
       <Card>
-        <CardHeader title="Group numbers"
+        <CardHeader title="Group metrics"
           description={m ? `${m.n_speakers} speakers, ${m.n_utterances} utterances.` : undefined} />
         {m ? (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {behaviors.list.map((b) => {
               const x = m.behaviors[b.id];
               return (
-                <li key={b.id} className="rounded-lg border p-3">
+                <li key={b.id} className="rounded-md border bg-background p-3.5">
                   <BehaviorChip behavior={b} />
                   <div className="mt-2 text-2xl font-semibold tabular-nums">{x?.count ?? 0}</div>
                   <div className="text-xs text-muted-foreground">
@@ -38,7 +38,7 @@ export function OverviewTab({ session }: { session: Session }) {
             })}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">Group numbers appear after your review, once the agent has calculated them.</p>
+          <p className="text-sm text-muted-foreground">Group metrics appear after the review and calculations are complete.</p>
         )}
       </Card>
     </div>

@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 
 export function HealthDot() {
   const { data, isError, isPending } = useHealth();
-  const text = isPending ? "Checking model…"
+  const text = isPending ? "Checking availability…"
     : isError ? "Server not reachable"
-    : data.ready ? `Model ready: ${data.model}` : `Model not available: ${data.model}. Is Ollama running?`;
+    : data.ready ? "Ready" : "Model not available. Is Ollama running?";
   return (
     <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
       <span aria-hidden className={cn("size-2.5 rounded-full bg-muted-foreground",

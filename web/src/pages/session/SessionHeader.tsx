@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, RotateCcw, ShieldOff, Trash2 } from "lucide-react";
+import { ChevronLeft, MoreHorizontal, Pencil, RotateCcw, ShieldOff, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDeleteSession, useRenameSession, useRerunSession } from "@/api/hooks";
@@ -20,16 +20,26 @@ export function SessionHeader({ session }: { session: Session }) {
   const rerun = useRerunSession(session.id);
   const [dialog, setDialog] = useState<DialogKind>(null);
   const running = session.run_status === "running";
-  const v = session.versions;
 
   return (
-    <header className="space-y-2">
+    <header className="space-y-3">
+      <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary">
+        <ChevronLeft aria-hidden className="size-4" />All analyses
+      </Link>
+      {session.pair && (
+        <Link className="ml-4 text-sm font-semibold text-primary underline"
+          to={session.pair.phase === "before"
+            ? `/compare?before=${session.id}&after=${session.pair.peer_id}`
+            : `/compare?before=${session.pair.peer_id}&after=${session.id}`}>
+          Open paired comparison
+        </Link>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight [overflow-wrap:anywhere]">{session.title}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <h1 className="page-title [overflow-wrap:anywhere]">{session.title}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <StatusBadge session={session} />
-            <span>{formatTime(session.created)}</span>
+            <time dateTime={session.created}>{formatTime(session.created)}</time>
             <span aria-hidden>·</span>
             <span>{session.source}</span>
             {session.parent && <><span aria-hidden>·</span><Link to={`/sessions/${session.parent}`} className="underline hover:text-foreground">Re-run of an earlier analysis</Link></>}
@@ -37,7 +47,7 @@ export function SessionHeader({ session }: { session: Session }) {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label="Analysis actions"><MoreHorizontal /></Button>
+            <Button size="md" className="px-3" aria-label="Analysis actions"><MoreHorizontal /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onSelect={() => setDialog("rename")}><Pencil />Rename</DropdownMenuItem>
@@ -52,18 +62,13 @@ export function SessionHeader({ session }: { session: Session }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {!session.guardrails && (
+      {!session.guardrails && (
+        <div className="flex flex-wrap gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-warning px-2 py-px text-xs font-semibold text-warning-foreground">
             <ShieldOff className="size-3" aria-hidden />Guardrails off
           </span>
-        )}
-        {v && [["Model", v.model], ["Codebook", v.codebook], ["Few-shot", v.few_shot]].map(([k, val]) => (
-          <span key={k} className="rounded-full border px-2 py-px text-xs text-muted-foreground">
-            {k} <span className="font-mono text-foreground">{val}</span>
-          </span>
-        ))}
-      </div>
+        </div>
+      )}
       {rerun.error && <Alert>{rerun.error.message}</Alert>}
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
         {dialog === "rename" && <RenameDialog session={session} onDone={() => setDialog(null)} />}

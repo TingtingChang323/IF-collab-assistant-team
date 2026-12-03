@@ -92,6 +92,16 @@ def test_quote_that_itself_contains_double_quotes_is_checked_as_a_whole():
     assert report.check_sections(good, METRICS, [], ev) == []
 
 
+def test_quote_with_lookalike_hyphen_passes_and_is_stored_as_in_the_transcript():
+    # seen with gpt-oss:20b: U+2011 for "-", refused on every attempt until the context filled
+    ev = {**ALLOWED, "B1": ["Add a half-fixed toy beside it"]}
+    sections = report.normalize({**GOOD, "behaviors": with_items(B1={"quotes": ["Add a half\u2011fixed toy beside it"]})})
+    assert report.check_sections(sections, METRICS, [], ev) == []
+    assert sections["behaviors"][0]["quotes"] == ["Add a half-fixed toy beside it"]
+    misquote = report.normalize({**GOOD, "behaviors": with_items(B1={"quotes": ["Add a fixed toy beside it"]})})
+    assert any("not copied exactly" in e for e in report.check_sections(misquote, METRICS, [], ev))
+
+
 def test_guardrails_off_skips_only_the_safety_checks():
     bad = report.normalize({**GOOD, "behaviors": with_items(B1={"quotes": ["invented"], "observation": "Speaker A was lazy."})})
     assert report.check_sections(bad, METRICS, ["Maya"], ALLOWED, safety=False) == []
@@ -156,3 +166,15 @@ def test_examples_and_appendix_show_evidence_reasoning_and_review_notes():
     assert "Reviewer comment: kept it" in html and "AI note: I disagree" in html
     md = report.markdown(METRICS, report.normalize(GOOD), ex, rows)
     assert "**Why the 7?**" in md and "Appendix" in md and "Reviewer comment: kept it" in md
+
+
+def test_speaker_observations_require_a_verbatim_quote():
+    appendix = [
+        {"turn": 1, "speaker": "Speaker A", "text": "I agree.", "labels": ["B1"], "evidence": ["invented"]},
+        {"turn": 2, "speaker": "Speaker B", "text": "What else could work?", "labels": ["B2"], "evidence": ["What else could work?"]},
+        {"turn": 3, "speaker": "Private Name", "text": "What would help?", "labels": ["B2"], "evidence": ["What would help?"]},
+    ]
+    assert report.speaker_observations(appendix, ("Speaker B", "Speaker A", "Private Name")) == {
+        "Speaker A": {},
+        "Speaker B": {"B2": (2, "What else could work?")},
+    }

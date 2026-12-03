@@ -34,8 +34,10 @@ export function ProposalCard({ proposal: p, decision, onChange, utterances, agen
 
   return (
     <article aria-label={`Proposal ${p.rule_id}`}
-      className={cn("rounded-lg border p-4", decision?.accept === true && "border-success", decision?.accept === false && "opacity-60")}>
-      <header className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+      className={cn("rounded-md border bg-background p-4",
+        decision?.accept === true && "border-success",
+        decision?.accept === false && "border-destructive-foreground/40")}>
+      <header className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-muted px-2 py-px text-xs font-semibold">{p.kind === "edit_rule" ? "Edit rule" : "Add rule"}</span>
         {target}
         {!decision && <span className="ml-auto text-xs text-muted-foreground">{STATUS_TEXT[p.status]}</span>}
@@ -60,7 +62,7 @@ export function ProposalCard({ proposal: p, decision, onChange, utterances, agen
       </details>
 
       {decision && (
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Decision for ${p.rule_id}`}>
+        <div className="mt-4 flex flex-wrap gap-2 border-t pt-3" role="group" aria-label={`Decision for ${p.rule_id}`}>
           <Button size="sm" variant={decision.accept === true ? "primary" : "outline"} aria-pressed={decision.accept === true}
             onClick={() => onChange({ ...decision, accept: decision.accept === true ? null : true, editing: false })}>
             <Check aria-hidden />Accept

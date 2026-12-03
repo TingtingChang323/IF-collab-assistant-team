@@ -10,7 +10,7 @@ import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { bumpVersion } from "@/lib/codebook";
 import { type Decision, ProposalCard } from "./ProposalCard";
 
-/** Review → proposed rule changes → the coach accepts, edits, or rejects each → codebook.md is updated. */
+/** The coach reviews proposed rule changes before they are written to codebook.md. */
 export function CodebookUpdateTab({ session, onRunStarted }: { session: Session; onRunStarted: () => void }) {
   const improve = session.improve!;
   const proposal = useProposal(session.id, true);
@@ -109,13 +109,13 @@ function Decide({ session, file }: FileProps) {
     <>
       <ProposalList session={session} file={file} decisions={decisions}
         onChange={(id, d) => setDecisions((all) => ({ ...all, [id]: d }))} />
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-lg border bg-card/95 p-3 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 z-10 rounded-md border bg-card p-3 shadow-card">
         <span className="text-sm text-muted-foreground">
           {accepted.length} accepted{undecided > 0 && ` · ${undecided} undecided (not applied)`}
         </span>
         <Button className="ml-auto" onClick={() => setConfirm("decline")}>Decline all</Button>
         <Button variant="primary" disabled={accepted.length === 0} onClick={() => setConfirm("apply")}>
-          Apply {accepted.length} {accepted.length === 1 ? "change" : "changes"} → {next}
+          Apply {accepted.length} {accepted.length === 1 ? "change" : "changes"} to {next}
         </Button>
       </div>
       <Dialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
@@ -125,7 +125,7 @@ function Decide({ session, file }: FileProps) {
             footer={<>
               <DialogClose asChild><Button>Cancel</Button></DialogClose>
               <Button variant="primary" disabled={apply.isPending} onClick={() => apply.mutate(body, { onSuccess: () => setConfirm(null) })}>
-                {apply.isPending ? "Applying…" : `Apply → ${next}`}
+                {apply.isPending ? "Applying…" : `Apply to ${next}`}
               </Button>
             </>}>
             <ul className="list-disc pl-5 text-sm">{accepted.map((p) => <li key={p.id} className="font-mono">{p.rule_id}</li>)}</ul>

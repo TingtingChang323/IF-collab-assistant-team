@@ -1,138 +1,152 @@
-import { FileText, ShieldAlert, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
+import { Files, ShieldAlert, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCreateSession, useSamples } from "@/api/hooks";
-import { BrandBanner } from "@/components/brand";
+import { useCreateSession, useCreateSessionPair } from "@/api/hooks";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-type Source = "sample" | "upload";
+type Source = "upload" | "pair";
 const SOURCES: { value: Source; icon: LucideIcon; title: string; text: string }[] = [
-  { value: "sample", icon: FileText, title: "Sample discussion", text: "A ready-made group chat to try the workflow." },
-  { value: "upload", icon: Upload, title: "Upload a CSV", text: "Your own transcript, 3 to 6 speakers." },
+  { value: "upload", icon: Upload, title: "Upload a CSV", text: "One transcript with 3 to 7 speakers." },
+  { value: "pair", icon: Files, title: "Upload before and after", text: "Two discussions with the same speakers." },
 ];
 
 export function NewAnalysis() {
   const navigate = useNavigate();
-  const samples = useSamples();
   const create = useCreateSession();
-  const [source, setSource] = useState<Source>("sample");
-  const [sampleId, setSampleId] = useState<string>();
+  const createPair = useCreateSessionPair();
+  const [source, setSource] = useState<Source>("upload");
   const [file, setFile] = useState<File | null>(null);
-  const [task, setTask] = useState<string>();
+  const [before, setBefore] = useState<File | null>(null);
+  const [after, setAfter] = useState<File | null>(null);
+  const [task, setTask] = useState("");
   const [title, setTitle] = useState("");
   const [reviewer, setReviewer] = useState("");
   const [guardrails, setGuardrails] = useState(true);
   const [formError, setFormError] = useState("");
 
-  const sample = samples.data?.find((s) => s.id === sampleId) ?? samples.data?.[0];
-  // The task defaults to the sample's description until the user edits it.
-  const taskValue = task ?? (source === "sample" ? sample?.task_context ?? "" : "");
-
   const changeSource = (next: Source) => {
     setSource(next);
-    setTask(undefined);
+    setFile(null);
+    setBefore(null);
+    setAfter(null);
+    setFormError("");
   };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setFormError("");
     const form = new FormData();
-    if (source === "sample") {
-      if (!sample) return setFormError("No sample is available.");
-      form.append("sample", sample.id);
-    } else {
-      if (!file) return setFormError("Choose a CSV file first.");
-      form.append("file", file);
+    if (source === "pair") {
+      if (!before || !after) return setFormError("Choose both CSV files.");
+      form.append("before", before);
+      form.append("after", after);
+      form.append("title", title);
+      form.append("task_context", task);
+      form.append("reviewer", reviewer);
+      createPair.mutate(form, { onSuccess: (ids) => navigate(`/compare?before=${ids.before}&after=${ids.after}`) });
+      return;
     }
+    if (!file) return setFormError("Choose a CSV file first.");
+    form.append("file", file);
     form.append("title", title);
-    form.append("task_context", taskValue);
+    form.append("task_context", task);
     form.append("reviewer", reviewer);
     form.append("guardrails", String(guardrails));
     create.mutate(form, { onSuccess: (id) => navigate(`/sessions/${id}`) });
   }
 
-  const error = formError || create.error?.message || samples.error?.message;
+  const pending = create.isPending || createPair.isPending;
+  const error = formError || (source === "pair" ? createPair.error?.message : create.error?.message);
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <BrandBanner>
-        <h1 className="text-2xl font-semibold sm:text-3xl">New analysis</h1>
-        <p className="mt-2 text-muted-foreground">
-          Choose a discussion, then review the agent's labels before it writes the coach report.
-        </p>
-      </BrandBanner>
+    <div className="space-y-5">
+      <header>
+        <h1 className="page-title">New analysis</h1>
+        <p className="page-description">Upload a transcript and enter the context your group was given.</p>
+      </header>
 
-      <Card>
-        <form onSubmit={submit} className="space-y-8">
-          <Step n={1} title="Choose a discussion">
-            <div role="radiogroup" aria-label="Discussion source" className="grid gap-3 sm:grid-cols-2">
-              {SOURCES.map(({ value, icon: Icon, title: label, text }) => (
-                <label key={value} className={cn("flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors",
-                  "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
-                  source === value ? "border-primary bg-accent/10" : "hover:bg-muted")}>
-                  <input type="radio" name="source" value={value} checked={source === value}
-                    onChange={() => changeSource(value)} className="sr-only" />
-                  <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-                  <span className="text-sm">
-                    <span className="block font-semibold">{label}</span>
-                    <span className="mt-0.5 block text-muted-foreground">{text}</span>
-                  </span>
-                </label>
-              ))}
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_14rem]">
+        <Card>
+          <form onSubmit={submit} className="space-y-8">
+            <Step title="Discussion source">
+              <div role="radiogroup" aria-label="Discussion source" className="grid gap-3 sm:grid-cols-2">
+                {SOURCES.map(({ value, icon: Icon, title: label, text }) => (
+                  <label key={value} className={cn("flex cursor-pointer gap-3 rounded-md border p-3.5 transition-colors",
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                    source === value ? "border-primary bg-selection" : "hover:bg-muted")}>
+                    <input type="radio" name="source" value={value} checked={source === value}
+                      onChange={() => changeSource(value)} className="sr-only" />
+                    <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <span className="text-sm">
+                      <span className="block font-semibold">{label}</span>
+                      <span className="mt-0.5 block text-muted-foreground">{text}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {source === "pair" ? (
+                <>
+                  <Field label="Before CSV" hint="Use the same anonymous speaker ID for each person in both files.">
+                    <Input type="file" accept=".csv,text/csv" required onChange={(e) => setBefore(e.target.files?.[0] ?? null)} />
+                  </Field>
+                  <Field label="After CSV">
+                    <Input type="file" accept=".csv,text/csv" required onChange={(e) => setAfter(e.target.files?.[0] ?? null)} />
+                  </Field>
+                </>
+              ) : (
+                <Field label="CSV file" hint={<>Columns <code>speaker</code> and <code>text</code>.</>}>
+                  <Input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                </Field>
+              )}
+              <Field label="Task description" hint="What the group is discussing or trying to decide. The agent reads it as context.">
+                <Textarea rows={2} value={task} onChange={(e) => setTask(e.target.value)}
+                  placeholder="e.g. Should the city close downtown streets to cars on weekends?" />
+              </Field>
+              <Field label={source === "pair" ? "Pair title" : "Title"}
+                hint={source === "pair" ? "Both analyses use this title with a before or after label." : "Leave empty to use the file name."}>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={source === "pair" ? 111 : 120}
+                  required={source === "pair"} autoComplete="off"
+                  placeholder={source === "pair" ? "e.g. Library discussion workshop" : file?.name.replace(/\.csv$/i, "")} />
+              </Field>
+            </Step>
+
+            <Step title="Review and safety">
+              <Field label="Reviewer name (one word)" hint="Saved with your review, so later changes can be traced.">
+                <Input className="max-w-64" value={reviewer} onChange={(e) => setReviewer(e.target.value)}
+                  autoComplete="off" placeholder="e.g. ting" required />
+              </Field>
+              {source === "pair"
+                ? <p className="text-sm text-muted-foreground">Safety guardrails are on for paired uploads. Use IDs such as Speaker A through Speaker G and remove any real names from the discussion text.</p>
+                : <GuardrailsToggle on={guardrails} onChange={setGuardrails} />}
+            </Step>
+
+            <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-end">
+              {error && <Alert className="sm:mr-auto">{error}</Alert>}
+              <Button type="submit" variant="primary" size="lg" disabled={pending}>
+                {pending ? (source === "pair" ? "Uploading…" : "Starting…")
+                  : source === "pair" ? "Upload both discussions" : "Start analysis"}
+              </Button>
             </div>
-            {source === "sample" ? (
-              <Field label="Sample discussion">
-                <Select value={sample?.id ?? ""} onChange={(e) => { setSampleId(e.target.value); setTask(undefined); }}>
-                  {samples.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
-              </Field>
-            ) : (
-              <Field label="CSV file" hint={<>Columns <code>speaker</code> and <code>text</code>.</>}>
-                <Input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              </Field>
-            )}
-            <Field label="Task description" hint="What the group is discussing or trying to decide. The agent reads it as context.">
-              <Textarea rows={2} value={taskValue} onChange={(e) => setTask(e.target.value)}
-                placeholder="e.g. Should the city close downtown streets to cars on weekends?" />
-            </Field>
-            <Field label="Title" hint="Shown in the analysis list. Leave empty to use the sample or file name.">
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="off"
-                placeholder={source === "sample" ? sample?.name : file?.name.replace(/\.csv$/i, "")} />
-            </Field>
-          </Step>
-
-          <Step n={2} title="Review and safety">
-            <Field label="Reviewer name (one word)" hint="Saved with your review, so later changes can be traced.">
-              <Input className="max-w-64" value={reviewer} onChange={(e) => setReviewer(e.target.value)}
-                autoComplete="off" placeholder="e.g. ting" required />
-            </Field>
-            <GuardrailsToggle on={guardrails} onChange={setGuardrails} />
-          </Step>
-
-          <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-end">
-            {error && <Alert className="sm:mr-auto">{error}</Alert>}
-            <Button type="submit" variant="primary" size="lg" disabled={create.isPending}>
-              {create.isPending ? "Starting…" : "Start analysis"}
-            </Button>
-          </div>
-        </form>
-      </Card>
+          </form>
+        </Card>
+        <aside className="rounded-lg border bg-card p-4" aria-labelledby="upload-guide">
+          <h2 id="upload-guide" className="text-sm font-semibold">Before you start</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Uploaded CSV files need speaker and text columns and 3 to 7 speakers.
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-4">
-      <legend className="mb-4 flex items-center gap-3 font-heading text-lg font-semibold">
-        <span aria-hidden className="flex size-8 items-center justify-center rounded-full rounded-bl-none bg-accent text-sm text-accent-foreground">
-          {n}
-        </span>
-        {title}
-      </legend>
+    <fieldset className="min-w-0 space-y-4">
+      <legend className="mb-4 text-lg font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
@@ -142,7 +156,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 function GuardrailsToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const Icon = on ? ShieldCheck : ShieldAlert;
   return (
-    <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+    <label className={cn("flex cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors",
       "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
       on ? "bg-muted/60" : "border-warning-foreground/40 bg-warning")}>
       <Icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", on ? "text-success" : "text-warning-foreground")} />

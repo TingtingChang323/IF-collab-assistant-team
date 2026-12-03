@@ -11,7 +11,7 @@ Submit three fields with `submit_coach_report`. Code adds the title, charts, num
 Per behavior:
 - `name`: the full behavior name exactly as it appears in `metrics`.
 - `observation` (2 to 4 sentences, at most 90 words): what this behavior looked like in this discussion. Name the pattern you see in the examples (who-neutral: "members", "the group"), cite its numbers from `metrics` as given, and say what it did for the group's thinking. When the count is 0, say it did not appear and what happened instead at the moments it would have helped.
-- `quotes`: 1 or 2 strings copied exactly from this behavior's `examples[*].evidence`, without added quotation marks. Empty list when the count is 0. These are the words the coach will see highlighted, so pick the clearest ones.
+- `quotes`: 1 or 2 strings copied exactly from this behavior's `examples[*].evidence`, without added quotation marks. If a quote contains a speaker ID, use a shorter verbatim excerpt without that ID. Empty list when the count is 0. These are the words the coach will see highlighted, so pick the clearest ones.
 - `next_step` (1 or 2 sentences, at most 50 words): one concrete thing the coach can say or run next session for this behavior, tied to what happened here. Write the actual prompt or routine, not a goal.
 
 Write for this group, not any group. Advice that would fit every discussion ("encourage more questions") is not useful; "when a member proposes a card, ask the next speaker to say which part of the rule it tests" is.

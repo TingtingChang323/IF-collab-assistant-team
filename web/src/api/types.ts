@@ -11,12 +11,6 @@ export interface Behavior {
   definition: string;
 }
 
-export interface Sample {
-  id: string;
-  name: string;
-  task_context: string;
-}
-
 export interface Codebook {
   version: string;
   markdown: string;
@@ -147,7 +141,15 @@ export interface DiffItem {
   comment: string | null;
 }
 
+export interface CoachingPlan {
+  action: string;
+  look_for: string;
+  notes: string;
+}
+
 export interface Session extends SessionSummary {
+  pair?: { phase: "before" | "after"; peer_id: string };
+  report_sections?: { behaviors: { name: string; next_step: string }[]; priorities: string[] } | null;
   error: string | null;
   task_context: string;
   reviewer: string;

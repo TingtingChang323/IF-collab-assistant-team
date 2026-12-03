@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useRunEvents, useSession } from "@/api/hooks";
 import type { Session } from "@/api/types";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { STAGE_OF } from "@/lib/stages";
+import { CoachingPlanTab } from "./CoachingPlanTab";
 import { CodebookUpdateTab } from "./CodebookUpdateTab";
 import { OverviewTab } from "./OverviewTab";
 import { ReportTab } from "./ReportTab";
@@ -14,7 +15,7 @@ import { ReviewTab } from "./ReviewTab";
 import { RunProgress } from "./RunProgress";
 import { SessionHeader } from "./SessionHeader";
 
-type Tab = "overview" | "review" | "report" | "codebook";
+type Tab = "overview" | "review" | "report" | "codebook" | "plan";
 
 /** The tab the session's state calls for: the coach lands where the work is. */
 function defaultTab(s: Session): Tab {
@@ -44,20 +45,31 @@ function SessionView({ session, live, onRunStarted }: { session: Session; live: 
   // A tab the user picked holds only while the state is unchanged; a new step (or proposal) moves them to its tab.
   const stateKey = `${session.step}:${session.improve?.status ?? ""}`;
   const [choice, setChoice] = useState<{ key: string; tab: Tab }>();
-  const tab = choice?.key === stateKey ? choice.tab : defaultTab(session);
+  const [params, setParams] = useSearchParams();
+  const planOpen = session.step === "REPORTED";
+  const tab = planOpen && params.get("tab") === "plan"
+    ? "plan" : choice?.key === stateKey ? choice.tab : defaultTab(session);
+  const changeTab = (next: Tab) => {
+    const url = new URLSearchParams(params);
+    if (next === "plan") url.set("tab", "plan");
+    else url.delete("tab");
+    if (url.toString() !== params.toString()) setParams(url, { replace: true });
+    setChoice({ key: stateKey, tab: next });
+  };
   const reviewOpen = STAGE_OF[session.step] >= STAGE_OF.AWAITING_REVIEW;
 
   return (
     <>
       <SessionHeader session={session} />
       <Card><RunProgress session={session} live={live} onRunStarted={onRunStarted} /></Card>
-      <Tabs value={tab} onValueChange={(t) => setChoice({ key: stateKey, tab: t as Tab })}>
+      <Tabs value={tab} onValueChange={(t) => changeTab(t as Tab)}>
         <TabsList aria-label="Analysis sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="review" disabled={!reviewOpen}>
             Review{session.step === "AWAITING_REVIEW" && <span aria-label="needs your review" className="size-1.5 rounded-full bg-changed-line" />}
           </TabsTrigger>
           <TabsTrigger value="report" disabled={session.step !== "REPORTED"}>Report</TabsTrigger>
+          {planOpen && <TabsTrigger value="plan">Coaching plan</TabsTrigger>}
           {session.improve?.requested && (
             <TabsTrigger value="codebook">
               Codebook update{session.improve.status === "ready" && <span aria-label="waiting for your decision" className="size-1.5 rounded-full bg-changed-line" />}
@@ -71,7 +83,10 @@ function SessionView({ session, live, onRunStarted }: { session: Session; live: 
             : reviewOpen && <ReviewedList session={session} />}
         </TabsContent>
         <TabsContent value="report" className="pt-4">
-          {session.step === "REPORTED" && <ReportTab sessionId={session.id} />}
+          {session.step === "REPORTED" && <ReportTab sessionId={session.id} onOpenPlan={() => changeTab("plan")} />}
+        </TabsContent>
+        <TabsContent value="plan" className="pt-4">
+          {planOpen && <CoachingPlanTab session={session} />}
         </TabsContent>
         <TabsContent value="codebook" className="pt-4">
           {session.improve?.requested && <CodebookUpdateTab session={session} onRunStarted={onRunStarted} />}

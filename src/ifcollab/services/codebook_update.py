@@ -45,8 +45,9 @@ class RawProposal(BaseModel):
         target = self.target.strip().strip("*").rstrip(".")
         rule_id = behavior = rule_type = None
         if self.kind == "edit_rule":
-            rule_id = target
-        elif m := re.fullmatch(r"([A-Z]\d+)-([CN])", target):
+            m = re.match(r"[A-Z]\d+-[CN]\d+(?![\w-])", target)
+            rule_id = m.group(0) if m else target
+        elif m := re.match(r"([A-Z]\d+)-([CN])\d*(?![\w-])", target):  # gpt-oss:20b writes the next id, "B2-N7"; code assigns ids
             behavior, rule_type = m.groups()
         return {"kind": self.kind, "rule_id": rule_id, "behavior": behavior, "rule_type": rule_type,
                 "new_text": self.new_text, "reason": self.reason, "utt_ids": self.utt_ids}

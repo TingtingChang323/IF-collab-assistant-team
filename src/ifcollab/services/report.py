@@ -8,6 +8,7 @@ import html
 import re
 
 from ifcollab.domain import behaviors, codebook
+from ifcollab.domain.quotes import find_verbatim
 
 MAX_OVERVIEW_WORDS = 120
 MAX_OBSERVATION_WORDS = 90
@@ -133,13 +134,16 @@ def check_sections(sections: dict, metrics: dict, names: list[str], allowed_quot
 
     all_allowed = [e for es in allowed_quotes.values() for e in es]
     for bid, b in by_id.items():
-        for quote in b["quotes"]:
-            if not any(quote in e for e in allowed_quotes.get(bid, [])):
+        for i, quote in enumerate(b["quotes"]):
+            exact = next((m for e in allowed_quotes.get(bid, []) if (m := find_verbatim(quote, e)) is not None), None)
+            if exact is None:
                 errors.append(f"{b['name']}: quote is not copied exactly from one of its examples: {quote!r}")
+            else:
+                b["quotes"][i] = exact  # the report shows the transcript's own characters
     analysis = "\n".join([sections["overview"], *sections["priorities"]] + [b["observation"] for b in sections["behaviors"]])
     inline = [m.group(1) or m.group(2) for m in _QUOTED.finditer(analysis)]  # next_step may quote a prompt for the coach to say
     for quote in inline:
-        if not any(quote in e for e in all_allowed):
+        if not any(find_verbatim(quote, e) is not None for e in all_allowed):
             errors.append(f"quote is not copied exactly from the labeled evidence: {quote!r}")
     checked = all_text + "\n" + "\n".join(q for b in sections["behaviors"] for q in b["quotes"])
     if m := _SPEAKER_ID.search(checked):
@@ -242,7 +246,29 @@ def _coach(text: str) -> str:
     return re.sub(r"\b(" + "|".join(map(re.escape, names)) + r")\b(?!-)", lambda m: names[m.group(1)], text)
 
 
-def markdown(metrics: dict, sections: dict, examples: dict[str, list[dict]] | None = None, appendix: list[dict] = ()) -> str:
+SpeakerObservations = dict[str, dict[str, tuple[int, str]]]
+
+
+def speaker_observations(appendix: list[dict], roster: tuple[str, ...]) -> SpeakerObservations:
+    """One verbatim example per anonymized speaker and behavior, in observation order."""
+    by_speaker: SpeakerObservations = {
+        speaker: {} for speaker in sorted(set(roster)) if _SPEAKER_ID.fullmatch(speaker)
+    }
+    for row in appendix:
+        if (observed := by_speaker.get(row["speaker"])) is None:
+            continue
+        for behavior, quote in zip(row["labels"], row["evidence"]):
+            if quote.strip() and quote in row["text"]:
+                observed.setdefault(behavior, (row["turn"], quote))
+    return by_speaker
+
+
+def _new_observation(speaker: str, behavior: str, baseline: SpeakerObservations | None) -> bool:
+    return baseline is not None and speaker in baseline and behavior not in baseline[speaker]
+
+
+def markdown(metrics: dict, sections: dict, examples: dict[str, list[dict]] | None = None, appendix: list[dict] = (), *, roster: tuple[str, ...] = (),
+             baseline: SpeakerObservations | None = None) -> str:
     examples, by_id, names = examples or {}, _by_id(sections), behaviors.names()
     lines = ["# Group Collaboration Report", "", _header(metrics), "", "## Overview", "", sections["overview"], "",
              "## Behaviors at a glance", "", "| Behavior | Count | Per 100 utterances | Members involved |", "| --- | --- | --- | --- |"]
@@ -263,6 +289,15 @@ def markdown(metrics: dict, sections: dict, examples: dict[str, list[dict]] | No
         lines += ["", f'**Try next session:** {item["next_step"]}']
     lines += ["", "## Where to focus first", ""] + [f"{i}. {p}" for i, p in enumerate(sections["priorities"], 1)]
     lines += ["", "## Notes", ""] + [f"- {n}" for n in _notes(metrics)]
+    if roster:
+        lines += ["", "## Speaker observations", "", "Examples from this discussion. No scores or rankings.", ""]
+        for speaker, observed in speaker_observations(appendix, roster).items():
+            details = " | ".join(
+                f"{names[bid]} (turn {turn}): {quote}"
+                + (" (observed only in the follow-up)" if _new_observation(speaker, bid, baseline) else "")
+                for bid, (turn, quote) in observed.items() if bid in names
+            )
+            lines.append(f"- **{speaker}:** {details or 'No reviewed example in this discussion.'}")
     if appendix:
         lines += ["", "## Appendix: every labeled utterance", "", "| Turn | Speaker | Utterance (evidence in bold) | Behaviors | Reasoning |",
                   "| --- | --- | --- | --- | --- |"]
@@ -285,10 +320,11 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee;vertical-alig
 figcaption{font-size:.85rem;color:#555}.definition{color:#555;font-style:italic;margin:2px 0 4px}.stat{font-size:.9rem;color:#555;margin:0 0 10px}
 mark{background:#fff0a8;color:#1d1d1f;border-radius:2px;padding:0 1px}.words{color:#444;margin:6px 0}.words q{font-style:italic}
 .next{background:#f3f6fb;border-left:3px solid #1f5fa8;padding:8px 12px;margin:12px 0}.tag{font-size:.75rem;color:#555;border:1px solid #bbb;border-radius:8px;padding:0 6px;margin-left:4px}
-.notes{color:#555;font-size:.9rem}.sub{color:#555;display:block;margin-top:3px}@media print{body{margin:0}}"""
+details{margin:10px 0}summary{cursor:pointer}.speakers{padding-left:1.2rem}.speakers li{margin:4px 0}.notes{color:#555;font-size:.9rem}.sub{color:#555;display:block;margin-top:3px}@media print{body{margin:0}}"""
 
 
-def to_html(metrics: dict, sections: dict, examples: dict[str, list[dict]] | None = None, appendix: list[dict] = ()) -> str:
+def to_html(metrics: dict, sections: dict, examples: dict[str, list[dict]] | None = None, appendix: list[dict] = (), *, roster: tuple[str, ...] = (),
+             baseline: SpeakerObservations | None = None) -> str:
     e = html.escape
     examples, by_id, names = examples or {}, _by_id(sections), behaviors.names()
     mark = lambda text, ev: _marked(text, ev, "<mark>", "</mark>", e)
@@ -326,11 +362,34 @@ def to_html(metrics: dict, sections: dict, examples: dict[str, list[dict]] | Non
                      f'<td>{e(", ".join(names[l] for l in row["labels"]))}</td><td>{e(_coach(row["rationale"]))}{extra}</td></tr>')
         appendix_html = ("<h2>Appendix: every labeled utterance</h2><table><thead><tr><th>Turn</th><th>Speaker</th>"
                          f"<th>Utterance (evidence highlighted)</th><th>Behaviors</th><th>Reasoning</th></tr></thead><tbody>{body}</tbody></table>")
+    observations = []
+    for speaker, observed in speaker_observations(appendix, roster).items():
+        examples_html = "".join(
+            f'<li>{e(names[bid])} · Turn {turn}: <q>{e(quote)}</q>'
+            + (" <span class=tag>Observed only in the follow-up</span>" if _new_observation(speaker, bid, baseline) else "")
+            + "</li>"
+            for bid, (turn, quote) in observed.items() if bid in names
+        )
+        if examples_html:
+            summary = ", ".join(e(names[bid]) for bid in observed if bid in names)
+            observations.append(f"<li><details><summary><strong>{e(speaker)}</strong> · {summary}</summary>"
+                                f"<ul>{examples_html}</ul></details></li>")
+        else:
+            observations.append(f"<li><strong>{e(speaker)}</strong> · No reviewed example in this discussion.</li>")
+    speaker_note = "Examples from this discussion. No scores or rankings."
+    if baseline is not None:
+        speaker_note += " Expand a speaker to see what was observed only in the follow-up."
+    people = (f"<h2>Speaker observations</h2><p class=notes>{speaker_note}</p>"
+              f'<ul class="speakers">{"".join(observations)}</ul>') if observations else ""
+    appendix_details = f"<details><summary>Full evidence appendix</summary>{appendix_html}</details>" if appendix_html else ""
+    first_action = sections["priorities"][0] if sections["priorities"] else ""
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f"<title>Group Collaboration Report</title><style>{_CSS}</style></head><body>"
             f'<h1>Group Collaboration Report</h1><p class="meta">{e(_header(metrics))}</p>'
             f'<h2>Overview</h2><p>{e(sections["overview"])}</p>'
-            f"<h2>Behaviors at a glance</h2>{figures}<table><thead><tr><th>Behavior</th><th>Count</th><th>Per 100 utterances</th>"
+            f'<p class="next"><strong>Try next:</strong> {e(first_action)}</p>{people}'
+            f"<details><summary>Group metrics and behavior details</summary><h2>Behaviors at a glance</h2>{figures}"
+            f"<table><thead><tr><th>Behavior</th><th>Count</th><th>Per 100 utterances</th>"
             f"<th>Members involved</th></tr></thead><tbody>{rows}</tbody></table>"
             f'{"".join(parts)}<h2>Where to focus first</h2><ol>{priorities}</ol>'
-            f'<h2>Notes</h2><ul class="notes">{notes}</ul>{appendix_html}</body></html>')
+            f'<h2>Notes</h2><ul class="notes">{notes}</ul></details>{appendix_details}</body></html>')

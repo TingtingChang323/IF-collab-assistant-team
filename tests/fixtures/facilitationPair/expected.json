@@ -1,0 +1,633 @@
+{
+  "task_context": "A neighborhood group is planning a Saturday repair cafe. Decide how to set up the activity and where it should take place.",
+  "before": [
+    {
+      "turn": 1,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "B1-N4"
+    },
+    {
+      "turn": 2,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "B1-N1"
+    },
+    {
+      "turn": 3,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 4,
+      "speaker": "Speaker D",
+      "labels": [],
+      "none_rule": "B4-N1"
+    },
+    {
+      "turn": 5,
+      "speaker": "Speaker E",
+      "labels": [],
+      "none_rule": "B5-N1"
+    },
+    {
+      "turn": 6,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 7,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "B2-N1"
+    },
+    {
+      "turn": 8,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "B3-N4"
+    },
+    {
+      "turn": 9,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "B1-N1"
+    },
+    {
+      "turn": 10,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "B4-N6"
+    },
+    {
+      "turn": 11,
+      "speaker": "Speaker D",
+      "labels": [],
+      "none_rule": "B4-N1"
+    },
+    {
+      "turn": 12,
+      "speaker": "Speaker E",
+      "labels": [],
+      "none_rule": "B4-N3"
+    },
+    {
+      "turn": 13,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "B5-N1"
+    },
+    {
+      "turn": 14,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "B2-N1"
+    },
+    {
+      "turn": 15,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 16,
+      "speaker": "Speaker D",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 17,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "B1-N1"
+    },
+    {
+      "turn": 18,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "B2-N1"
+    },
+    {
+      "turn": 19,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 20,
+      "speaker": "Speaker E",
+      "labels": [],
+      "none_rule": "B5-N1"
+    },
+    {
+      "turn": 21,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 22,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 23,
+      "speaker": "Speaker D",
+      "labels": [],
+      "none_rule": "B4-N2"
+    },
+    {
+      "turn": 24,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 25,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "B2-N1"
+    },
+    {
+      "turn": 26,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "B1-N4"
+    },
+    {
+      "turn": 27,
+      "speaker": "Speaker E",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 28,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 29,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "B5-N4"
+    },
+    {
+      "turn": 30,
+      "speaker": "Speaker D",
+      "labels": [],
+      "none_rule": "B4-N4"
+    },
+    {
+      "turn": 31,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 32,
+      "speaker": "Speaker E",
+      "labels": [],
+      "none_rule": "B5-N1"
+    },
+    {
+      "turn": 33,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 34,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 35,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "R8"
+    }
+  ],
+  "after": [
+    {
+      "turn": 1,
+      "speaker": "Speaker D",
+      "labels": [],
+      "none_rule": "B1-N4"
+    },
+    {
+      "turn": 2,
+      "speaker": "Speaker B",
+      "labels": [
+        {
+          "label": "B2",
+          "rules": [
+            "B2-C3"
+          ],
+          "evidence": "What would make a first visit worthwhile for someone who has never repaired anything?",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 3,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 4,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "B1-N4"
+    },
+    {
+      "turn": 5,
+      "speaker": "Speaker A",
+      "labels": [
+        {
+          "label": "B1",
+          "rules": [
+            "B1-C3"
+          ],
+          "evidence": "Building on Speaker G's basket of broken toys, add a card naming the problem on each toy",
+          "responds_to_turn": 4
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 6,
+      "speaker": "Speaker C",
+      "labels": [
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C3"
+          ],
+          "evidence": "by a card naming the problem, do you mean a note that says what is broken on that particular toy?",
+          "responds_to_turn": 5
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 7,
+      "speaker": "Speaker E",
+      "labels": [
+        {
+          "label": "B5",
+          "rules": [
+            "B5-C3"
+          ],
+          "evidence": "Speaker F has not offered a view yet.",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 8,
+      "speaker": "Speaker F",
+      "labels": [
+        {
+          "label": "B1",
+          "rules": [
+            "B1-C3"
+          ],
+          "evidence": "For Speaker G's practice basket, I would add beginner and advanced labels",
+          "responds_to_turn": 4
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 9,
+      "speaker": "Speaker D",
+      "labels": [
+        {
+          "label": "B4",
+          "rules": [
+            "B4-C2"
+          ],
+          "evidence": "The library has a bus stop at the door, but there is less room there than at the community hall.",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 10,
+      "speaker": "Speaker G",
+      "labels": [
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C3"
+          ],
+          "evidence": "when you say the hall has more room, do you mean more space for tables?",
+          "responds_to_turn": 9
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 11,
+      "speaker": "Speaker B",
+      "labels": [
+        {
+          "label": "B2",
+          "rules": [
+            "B2-C1"
+          ],
+          "evidence": "Why might someone decide to come to the hall instead of the library?",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 12,
+      "speaker": "Speaker A",
+      "labels": [
+        {
+          "label": "B1",
+          "rules": [
+            "B1-C3"
+          ],
+          "evidence": "For Speaker F's difficulty labels, let's put a tray of matching tools at each level.",
+          "responds_to_turn": 8
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 13,
+      "speaker": "Speaker C",
+      "labels": [
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C1"
+          ],
+          "evidence": "the tools for a beginner job would already be with the beginner toys",
+          "responds_to_turn": 12
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 14,
+      "speaker": "Speaker D",
+      "labels": [
+        {
+          "label": "B4",
+          "rules": [
+            "B4-C4"
+          ],
+          "evidence": "I am unsure whether we need two volunteers or four, because we do not know how many visitors will bring items that need hands-on help.",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 15,
+      "speaker": "Speaker E",
+      "labels": [
+        {
+          "label": "B5",
+          "rules": [
+            "B5-C3"
+          ],
+          "evidence": "We have not heard Speaker C's view on the venue yet.",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 16,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 17,
+      "speaker": "Speaker G",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 18,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "B5-N1"
+    },
+    {
+      "turn": 19,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 20,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 21,
+      "speaker": "Speaker C",
+      "labels": [
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C3"
+          ],
+          "evidence": "did you mean noon is when you need someone to take over?",
+          "responds_to_turn": 19
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 22,
+      "speaker": "Speaker A",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 23,
+      "speaker": "Speaker F",
+      "labels": [
+        {
+          "label": "B1",
+          "rules": [
+            "B1-C2"
+          ],
+          "evidence": "Leave one of Speaker A's beginner tool trays at the welcome table.",
+          "responds_to_turn": 12
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 24,
+      "speaker": "Speaker B",
+      "labels": [
+        {
+          "label": "B2",
+          "rules": [
+            "B2-C3"
+          ],
+          "evidence": "What might stop a visitor from asking for help on their first try?",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 25,
+      "speaker": "Speaker D",
+      "labels": [
+        {
+          "label": "B4",
+          "rules": [
+            "B4-C2"
+          ],
+          "evidence": "would make it easier to ask, but it would take one of the few volunteers away from repairs",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 26,
+      "speaker": "Speaker G",
+      "labels": [
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C1"
+          ],
+          "evidence": "get more visitors to ask for help and leave fewer people available to do the repairs",
+          "responds_to_turn": 25
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 27,
+      "speaker": "Speaker E",
+      "labels": [
+        {
+          "label": "B5",
+          "rules": [
+            "B5-C3"
+          ],
+          "evidence": "We still have not heard their view on where to meet.",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 28,
+      "speaker": "Speaker F",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 29,
+      "speaker": "Speaker C",
+      "labels": [],
+      "none_rule": "B4-N7"
+    },
+    {
+      "turn": 30,
+      "speaker": "Speaker A",
+      "labels": [
+        {
+          "label": "B1",
+          "rules": [
+            "B1-C2"
+          ],
+          "evidence": "Add a half-fixed toy beside it so a new visitor can see what to try.",
+          "responds_to_turn": 23
+        },
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C1"
+          ],
+          "evidence": "one tray stays up front for the person covering the door",
+          "responds_to_turn": 23
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 31,
+      "speaker": "Speaker D",
+      "labels": [
+        {
+          "label": "B4",
+          "rules": [
+            "B4-C3"
+          ],
+          "evidence": "If the library lends us the side room, we can keep repairs away from the entrance. If we only get the main room, I would use the hall.",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 32,
+      "speaker": "Speaker B",
+      "labels": [],
+      "none_rule": "R8"
+    },
+    {
+      "turn": 33,
+      "speaker": "Speaker G",
+      "labels": [
+        {
+          "label": "B3",
+          "rules": [
+            "B3-C2"
+          ],
+          "evidence": "your venue choice depends on whether the library has a separate room for repairs. Did I get that right?",
+          "responds_to_turn": 31
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 34,
+      "speaker": "Speaker E",
+      "labels": [
+        {
+          "label": "B5",
+          "rules": [
+            "B5-C5"
+          ],
+          "evidence": "Before we book anything, can each of us say which site we would choose?",
+          "responds_to_turn": null
+        }
+      ],
+      "none_rule": null
+    },
+    {
+      "turn": 35,
+      "speaker": "Speaker E",
+      "labels": [],
+      "none_rule": "R8"
+    }
+  ]
+}

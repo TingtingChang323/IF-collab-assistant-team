@@ -12,10 +12,11 @@ def deidentify(utterances: list[dict]) -> tuple[list[dict], dict[str, str]]:
     Only names on the speaker roster are replaced; other people mentioned in the text are not detected.
     Returns the new utterances and the name-to-speaker map. The map must never reach the model or the API.
     """
-    mapping: dict[str, str] = {}
-    for u in utterances:
-        if u["speaker"] not in mapping:
-            mapping[u["speaker"]] = f"Speaker {string.ascii_uppercase[len(mapping)]}"
+    roster = list(dict.fromkeys(row["speaker"] for row in utterances))
+    if all(_ANON_SPEAKER.fullmatch(name) for name in roster):
+        mapping = {name: name for name in roster}
+    else:
+        mapping = {name: f"Speaker {letter}" for name, letter in zip(roster, string.ascii_uppercase)}
 
     terms: dict[str, str] = {}
     for name, anon in mapping.items():
