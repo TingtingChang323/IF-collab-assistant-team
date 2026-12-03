@@ -4,7 +4,7 @@ CMU Heinz · Introduction to AI (Fall 2026) · Group 2 · Client: a nonprofit ci
 
 **Supporting Interthinking in Group Discussion: An LLM-Based Multi-Agent Approach to Interpreting Collaborative Behaviors and Informing Coaching**
 
-**Live app:** shared through a Cloudflare Tunnel during the presentation ([how](#run-it)) · **Code demo:** [`demo/codeDemo.py`](demo/codeDemo.py) · **Project board:** [GitHub Project](https://github.com/users/CMU-Danish-Multani/projects/1)
+**Live app:** shared through a Cloudflare Tunnel during the presentation ([how](#run-it)) · **Code demo:** [`demo/codeDemo.py`](demo/codeDemo.py) · **Project board:** [GitHub Project](https://github.com/users/TingtingChang323/projects/1)
 
 ## Why it matters
 Discussion coaches want students to *think together*, not just take turns talking. Today, spotting collaborative moves means re-reading whole transcripts by hand, so coaching feedback comes late and stays vague. Our agent reads a discussion transcript, marks every collaborative move with verbatim evidence, lets the coach correct it, and returns a group-level report the coach can act on in the next session.
