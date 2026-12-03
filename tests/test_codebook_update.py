@@ -92,6 +92,10 @@ def test_a_rule_head_repeated_in_the_text_is_dropped_and_names_the_rule_when_the
     ("edit_rule", "**B3-C1.**", {"rule_id": "B3-C1"}),
     ("add_rule", "B4-N", {"rule_id": None, "behavior": "B4", "rule_type": "N"}),
     ("add_rule", "B4", {"behavior": None}),  # no list given: validate rejects it
+    ("add_rule", "B2-N7", {"rule_id": None, "behavior": "B2", "rule_type": "N"}),  # seen with gpt-oss:20b: the next id
+    ("add_rule", "B4-C (Counts)", {"behavior": "B4", "rule_type": "C"}),
+    ("add_rule", "B2-N7x", {"behavior": None}),
+    ("edit_rule", "B3-C1 (Counts)", {"rule_id": "B3-C1"}),
 ])
 def test_the_model_target_is_parsed_by_code(kind, target, expect):
     p = cu.RawProposal(kind=kind, target=target, new_text="t", reason="r", utt_ids=["u1"]).parsed()

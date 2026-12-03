@@ -77,6 +77,18 @@ def test_validator_rejects_a_responds_to_from_the_future():
     assert any("not an earlier" in e for e in check_record(rec, UTT, RULES, strict=True))
 
 
+def test_lookalike_characters_count_as_verbatim_and_the_transcript_characters_are_kept():
+    utt = pd.DataFrame([{"utt_id": "v1", "dialogue_id": "d", "turn": 1, "speaker": "Speaker A",
+                         "text": "Add a half-fixed toy, it's \"easy\" to try."}]).set_index("utt_id")
+    evidence = "half\u2011fixed toy, it\u2019s \u201ceasy\u201d"  # seen with gpt-oss:20b: U+2011 and curly quotes
+    rec = {"utt_id": "v1", "labels": [{"label": "B4", "rules": ["B4-C1"], "evidence": evidence, "responds_to": None}],
+           "none_rule": None, "rationale": "x"}
+    assert check_record(rec, utt, RULES, strict=True) == []
+    assert rec["labels"][0]["evidence"] == "half-fixed toy, it's \"easy\""
+    rec["labels"][0]["evidence"] = "half fixed toy"
+    assert any("not verbatim" in e for e in check_record(rec, utt, RULES, strict=True))
+
+
 def test_validator_rejects_another_behaviors_rule():
     rec = {"utt_id": "u2", "labels": [{"label": "B2", "rules": ["B1-C1"], "evidence": "Why", "responds_to": None}],
            "none_rule": None, "rationale": "x"}

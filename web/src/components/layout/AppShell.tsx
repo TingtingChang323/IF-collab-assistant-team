@@ -9,6 +9,7 @@ export function AppShell() {
   const session = useMatch("/sessions/:id");
   const links = [
     { to: "/", label: "Analyses", sectionActive: Boolean(session) },
+    { to: "/compare", label: "Compare" },
     { to: "/codebook", label: "Codebook" },
     { to: "/codebook/changes", label: "Codebook changes" },
   ];

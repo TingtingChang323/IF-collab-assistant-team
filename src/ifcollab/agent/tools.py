@@ -78,7 +78,7 @@ class ToolBox:
         return self._ok(n_utterances=len(utts), n_speakers=len({u["speaker"] for u in utts}))
 
     def deidentify_transcript(self) -> str:
-        """Replace participant names with Speaker A, B, C. This is step 2 and must finish before any analysis. Takes no arguments.
+        """Replace participant names with anonymous lettered speaker IDs. This is step 2 and must finish before any analysis. Takes no arguments.
 
         Returns:
             JSON with the number of speakers anonymized. Real names are never returned.
@@ -236,6 +236,23 @@ class ToolBox:
         self.s.advance("METRICS")
         return self._ok(metrics=m, examples=self._report_examples())
 
+    def _baseline_speaker_observations(self) -> report.SpeakerObservations | None:
+        pair = self.s.state.get("pair") or {}
+        if pair.get("phase") != "after" or not self.s.state["guardrails"]:
+            return None
+        try:
+            before = Session.load(pair["peer_id"], self.s.dir.parent)
+        except FileNotFoundError:
+            return None
+        version = (self.s.state.get("versions") or {}).get("codebook")
+        if (before.step != "REPORTED" or not before.state["guardrails"]
+                or before.state.get("pair") != {"phase": "before", "peer_id": self.s.id}
+                or not version or version != (before.state.get("versions") or {}).get("codebook")):
+            return None
+        frame = before.frame()
+        return report.speaker_observations(report.appendix_rows(before.store.read_labels("final"), frame),
+                                           tuple(frame.speaker.unique()))
+
     def submit_coach_report(self, overview: str, behaviors: list[dict], priorities: list[str]) -> str:
         """Submit the analysis text of the coach report. This is the last step. Code adds the charts, the numbers table, the example utterances, and the appendix.
 
@@ -260,8 +277,12 @@ class ToolBox:
         m = self.s.state["metrics"]
         if errors := report.check_sections(sections, m, self.s.real_names(), allowed, safety=self.s.state["guardrails"]):
             return self._refuse("Report refused. Fix these and call submit_coach_report again: " + " | ".join(errors))
-        appendix = report.appendix_rows(self.s.store.read_labels("final"), self.s.frame())
-        self.s.store.write_report(report.markdown(m, sections, examples, appendix), report.to_html(m, sections, examples, appendix))
+        frame = self.s.frame()
+        appendix = report.appendix_rows(self.s.store.read_labels("final"), frame)
+        roster = tuple(frame.speaker.unique()) if self.s.state["guardrails"] else ()
+        baseline = self._baseline_speaker_observations()
+        self.s.store.write_report(report.markdown(m, sections, examples, appendix, roster=roster, baseline=baseline),
+                                  report.to_html(m, sections, examples, appendix, roster=roster, baseline=baseline))
         self.s.state["report_sections"] = sections
         self.s.advance("REPORTED")
         return self._ok(saved=True)

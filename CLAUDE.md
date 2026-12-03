@@ -64,13 +64,13 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 
 ## Data format
 - Labeling output (LLM and human): JSON per utterance, defined in codebook Section 5 (`utt_id`, `labels[{label, rules, evidence, responds_to}]`, `none_rule`, `rationale`)
-- Gold runs: `utterances.csv` + `annotations/<annotator>.jsonl` joined on `utt_id`; `labeled_<annotator>.csv` (B1–B5 0/1) is derived by code
+- Gold runs: `utterances.csv` + `annotations/<annotator>.jsonl` joined on `utt_id`; `labeled_<annotator>.csv` (B1 to B5 0/1) is derived by code
 - Web session (`data/sessions/<id>/`): `session.json` (step, versions, reviewer, `title`, `parent` = id of the session it re-runs or null; listed by `store.summaries`, only `SUMMARY_FIELDS` leave the server), `transcript.csv` (de-identified), `labels/agent|human|final.jsonl`, `review/export_*.json` + `diff.json`, `events.jsonl`, `report.md|html`, `improve/proposal.json` (state `improve`: requested, status waiting/analyzing/ready/applied/declined/failed, base_codebook, applied_version). Real names and the raw upload stay in `private/` and are never returned by the API
 - Code checks every label: `evidence` must be a verbatim substring of the target; `responds_to` must be an earlier utterance
-- Human annotations: `label` required; `rules`, `evidence`, `rationale` optional (validated only when filled). Agreement (kappa) is computed on B1–B5 0/1 only
+- Human annotations: `label` required; `rules`, `evidence`, `rationale` optional (validated only when filled). Agreement (kappa) is computed on B1 to B5 0/1 only
 
 ## Evaluation plan (decided 2026-11-10)
-- Gold set: ~150 utterances from 6–8 new dialogues (stratified via DeliData hints so B1/B3/B4 appear) + the 38 pilot utterances; human labels blind (never sees model labels)
+- Gold set: ~150 utterances from 6 to 8 new dialogues (stratified via DeliData hints so B1/B3/B4 appear) + the 38 pilot utterances; human labels blind (never sees model labels)
 - Claude labels the same set inside Claude Code (no API key) → human vs Claude agreement; review only disagreements
 - Local LLM (now `gpt-oss:20b`) labels the same set → scored vs human gold (Claude = baseline) with `scripts/eval_annotation/score_annotations.py`. If good enough, it does bulk labeling
 - `gold/1110_dev` is for tuning only: `ting.jsonl` was edited after seeing Claude's labels (not blind), and codebook v1.2 examples come from it. Final scores need a new blind test set
@@ -81,7 +81,7 @@ Python 3.11 (see Environment). LLM: local Ollama (`temperature=0`, `seed=42`, `n
 - This worktree's editable install may point at another checkout: run pytest with `conda run -n if-collab env PYTHONPATH=src pytest`
 - `src/ifcollab/` (layered; each layer imports only from layers above it):
     - `config.py` (paths, model, Ollama options, passcode, limits), `store.py` (session files on disk)
-    - `domain/`: `behaviors` (loads `behaviors.json`), `codebook`, `few_shot`, `schema`
+    - `domain/`: `behaviors` (loads `behaviors.json`), `codebook`, `few_shot`, `schema`, `quotes` (verbatim match that treats look-alike hyphens, spaces and quotes as equal, then keeps the transcript's characters; used by the evidence and report quote checks)
     - `services/`: `deid`, `identify/` (`base` interface + `llm` Ollama identifier), `validation`, `review` (export + diff), `metrics`, `report`, `digest`, `codebook_update` (build_context → propose (only LLM call; required `target` field) → validate (rule ids, old text from the file, next free id, no 6-word copy of the transcript, no Speaker X) → apply (only that line + version lines, refused if the codebook changed since the proposal or a run is active))
     - `agent/`: `session` (state machine), `tools` (9 tools), `loop` (own tool loop on `ollama.chat`; malformed tool-call JSON is sent back as a `bad_tool_call` event for retry)
     - `api/server.py`: FastAPI routes + SSE events

@@ -8,8 +8,9 @@ import re
 import pandas as pd
 
 from ifcollab.domain import behaviors
+from ifcollab.domain.quotes import find_verbatim
 
-MIN_SPEAKERS, MAX_SPEAKERS = 3, 6
+MIN_SPEAKERS, MAX_SPEAKERS = 3, 7
 MAX_UTTERANCES = 300
 
 
@@ -52,8 +53,11 @@ def check_record(rec: dict, utt: pd.DataFrame, rule_ids: set[str], strict: bool)
                 errs.append(f"{b}: rule {r} not in codebook")
         if strict and not evidence:
             errs.append(f"{b}: evidence empty")
-        if evidence and evidence not in target.text:
-            errs.append(f"{b}: evidence is not verbatim in target: {evidence!r}")
+        if evidence:
+            if (exact := find_verbatim(evidence, target.text)) is None:
+                errs.append(f"{b}: evidence is not verbatim in target: {evidence!r}")
+            else:
+                l["evidence"] = exact  # store the transcript's own characters, so highlighting matches
         if strict and b in behaviors.needs_responds_to() and not resp:
             errs.append(f"{b}: responds_to required")
         if resp:

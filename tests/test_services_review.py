@@ -128,6 +128,15 @@ def test_revision_with_paraphrased_evidence_is_rejected():
     assert rec is None and any("not verbatim" in e for e in errors)
 
 
+@pytest.mark.parametrize("rules, expected", [("B1-C1", ["B1-C1"]), ("B1-C1, B1-C2", ["B1-C1", "B1-C2"])])
+def test_revision_with_rules_as_a_string_is_read_as_a_list(rules, expected):
+    # seen with gpt-oss:20b: the same string repeated after the format error until the context filled
+    rev = {"utt_id": "u2", "labels": [{"label": "B1", "rules": rules, "evidence": "because the rule says so", "responds_to": "u1"}],
+           "none_rule": None, "rationale": "Adds a reason.", "agent_note": None}
+    rec, errors = review.check_revision(rev, human_records()["u2"], UTT, RULES)
+    assert errors == [] and rec["labels"][0]["rules"] == expected
+
+
 def test_revision_may_disagree_only_through_agent_note():
     rev = {"utt_id": "u1", "labels": [], "none_rule": "R7", "rationale": "Procedural question.",
            "agent_note": "I still read this as a curious question."}

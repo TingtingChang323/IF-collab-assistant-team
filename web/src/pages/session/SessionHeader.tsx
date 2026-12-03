@@ -26,6 +26,14 @@ export function SessionHeader({ session }: { session: Session }) {
       <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary">
         <ChevronLeft aria-hidden className="size-4" />All analyses
       </Link>
+      {session.pair && (
+        <Link className="ml-4 text-sm font-semibold text-primary underline"
+          to={session.pair.phase === "before"
+            ? `/compare?before=${session.id}&after=${session.pair.peer_id}`
+            : `/compare?before=${session.pair.peer_id}&after=${session.id}`}>
+          Open paired comparison
+        </Link>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="page-title [overflow-wrap:anywhere]">{session.title}</h1>

@@ -343,3 +343,72 @@ def test_a_refused_start_does_not_leave_the_session_marked_running(client, tmp_p
     assert client.post(f"/api/sessions/{sid}/run").status_code == 409
     server.manager.active = None
     assert Session.load(sid, tmp_path).state["run_status"] == "idle"
+
+
+def test_coaching_plan_saves_separately_and_reloads(client, tmp_path):
+    sid = create(client).json()["id"]
+    session = Session.load(sid, tmp_path)
+    session.state["step"] = "REPORTED"
+    session.save()
+    session.store.write_report("Original report", "<p>Original report</p>")
+    state_before = (session.dir / "session.json").read_bytes()
+    url = f"/api/sessions/{sid}/coaching-plan"
+
+    assert client.get(url).json() is None
+    assert client.put(url, json={"action": "  "}).status_code == 422
+    assert client.get(url).json() is None
+    plan = {"action": "Ask members to paraphrase a different view.", "look_for": "Accurate restatements.", "notes": ""}
+    assert client.put(url, json=plan).json() == plan
+    assert client.get(url).json() == plan
+    assert Session.load(sid, tmp_path).store.read_coaching_plan() == plan
+    assert (session.dir / "session.json").read_bytes() == state_before
+    assert (session.dir / "report.md").read_text() == "Original report"
+    assert (session.dir / "report.html").read_text() == "<p>Original report</p>"
+
+
+def test_coaching_plan_requires_an_existing_finished_report(client):
+    assert client.get("/api/sessions/000000000000/coaching-plan").status_code == 404
+    sid = create(client).json()["id"]
+    assert client.put(f"/api/sessions/{sid}/coaching-plan", json={"action": "Try a round."}).status_code == 409
+
+
+def test_seven_speaker_pair_upload_preserves_anonymous_identity(client, tmp_path):
+    from pathlib import Path
+
+    fixtures = Path(__file__).parent / "fixtures" / "facilitationPair"
+    response = client.post(
+        "/api/session-pairs",
+        files={phase: (f"{phase}.csv", (fixtures / f"{phase}.csv").read_bytes(), "text/csv")
+               for phase in ("before", "after")},
+        data={"title": "Repair cafe", "reviewer": "coach"},
+    )
+    assert response.status_code == 200, response.text
+    ids = response.json()
+    assert len(set(ids.values())) == 2
+    for phase, other in (("before", "after"), ("after", "before")):
+        sid = ids[phase]
+        session = Session.load(sid, tmp_path)
+        tools = ToolBox(session)
+        assert json.loads(tools.load_transcript())["n_speakers"] == 7
+        assert json.loads(tools.deidentify_transcript())["ok"]
+        detail = client.get(f"/api/sessions/{sid}").json()
+        assert detail["pair"] == {"phase": phase, "peer_id": ids[other]}
+        assert detail["guardrails"]
+        assert {u["speaker"] for u in detail["transcript"]} == {f"Speaker {letter}" for letter in "ABCDEFG"}
+        assert detail["transcript"][0]["speaker"] == ("Speaker A" if phase == "before" else "Speaker D")
+        assert "deid_map" not in detail
+        assert list(session.frame()["speaker"]) == [row["speaker"] for row in session.raw_utterances()]
+
+
+@pytest.mark.parametrize("after", [
+    b"speaker,text\nSpeaker A,Hi\nSpeaker B,Hello\nSpeaker D,Okay\n",
+    b"speaker,text\nSpeaker A,Hi\nSpeaker B,Hello\n",
+    b"speaker,text\nAlice,Hi\nBob,Hello\nChris,Okay\n",
+])
+def test_invalid_second_csv_saves_neither_session(client, tmp_path, after):
+    before = b"speaker,text\nSpeaker A,Hi\nSpeaker B,Hello\nSpeaker C,Okay\n"
+    response = client.post("/api/session-pairs",
+                           files={"before": ("before.csv", before), "after": ("after.csv", after)},
+                           data={"title": "Repair cafe", "reviewer": "coach"})
+    assert response.status_code == 400
+    assert not list(tmp_path.iterdir())

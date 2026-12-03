@@ -112,10 +112,21 @@ def compute_diff(export: ReviewExport, agent: dict[str, dict], versions: dict[st
     }
 
 
+def _rules_as_list(revision: dict) -> dict:
+    """gpt-oss:20b sends `rules` as "B1-C1" (or "B1-C1, B1-C2") and repeats it after the format error until the context
+    fills (seen 2026-12-03), so a string of rule ids is read as the list it names."""
+    labels = revision.get("labels")
+    if not isinstance(labels, list):
+        return revision
+    fixed = [{**l, "rules": re.findall(r"[A-Z]\d+-[CN]\d+", l["rules"])} if isinstance(l, dict) and isinstance(l.get("rules"), str) else l
+             for l in labels]
+    return {**revision, "labels": fixed}
+
+
 def check_revision(revision: dict, human: dict, utt: pd.DataFrame, rule_ids: set[str]) -> tuple[dict | None, list[str]]:
     """Validate one agent revision against the human record. Returns the clean record or the errors to send back."""
     try:
-        rec = revision_model().model_validate(revision).model_dump()
+        rec = revision_model().model_validate(_rules_as_list(revision)).model_dump()
     except ValidationError as e:
         return None, [f"revision does not match the format: {err['loc']} {err['msg']}" for err in e.errors()]
     if rec["utt_id"] != human["utt_id"]:

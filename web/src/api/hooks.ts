@@ -1,12 +1,12 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, postJson } from "./client";
-import type { Behavior, Codebook, CodebookChange, Health, ProposalResponse, ReviewExport, ReviewResponse, RunEvent, Sample, Session, SessionSummary, Step } from "./types";
+import type { Behavior, Codebook, CodebookChange, CoachingPlan, Health, ProposalResponse, ReviewExport, ReviewResponse, RunEvent, Session, SessionSummary, Step } from "./types";
 
 const keys = {
+  coachingPlan: (id: string) => ["session", id, "coaching-plan"] as const,
   health: ["health"] as const,
   behaviors: ["behaviors"] as const,
-  samples: ["samples"] as const,
   codebook: ["codebook"] as const,
   codebookChanges: ["codebook", "changes"] as const,
   proposal: (id: string) => ["session", id, "proposal"] as const,
@@ -31,9 +31,6 @@ export function useBehaviors() {
 export const useCodebook = () =>
   useQuery({ queryKey: keys.codebook, queryFn: () => api<Codebook>("/api/codebook"), staleTime: Infinity });
 
-export const useSamples = () =>
-  useQuery({ queryKey: keys.samples, queryFn: () => api<Sample[]>("/api/samples"), staleTime: Infinity });
-
 /** The sidebar list. Polls only while some run is going, so other tabs' runs show up too. */
 export const useSessions = () =>
   useQuery({
@@ -45,10 +42,37 @@ export const useSessions = () =>
 export const useSession = (id: string) =>
   useQuery({ queryKey: keys.session(id), queryFn: () => api<Session>(`/api/sessions/${id}`) });
 
+export const useCoachingPlan = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: keys.coachingPlan(id),
+    queryFn: () => api<CoachingPlan | null>(`/api/sessions/${id}/coaching-plan`),
+    enabled,
+  });
+
+export function useSaveCoachingPlan(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: CoachingPlan) => api<CoachingPlan>(`/api/sessions/${id}/coaching-plan`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(plan),
+    }),
+    onSuccess: (plan) => qc.setQueryData(keys.coachingPlan(id), plan),
+  });
+}
+
 /** Start Run 1 of a new session. A failure here is not fatal: the session page offers Start again. */
 async function startRun1(id: string): Promise<string> {
   await postJson(`/api/sessions/${id}/run`, {}).catch(() => undefined);
   return id;
+}
+
+/** Save both transcripts before either analysis starts. */
+export function useCreateSessionPair() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (form: FormData) =>
+      api<{ before: string; after: string }>("/api/session-pairs", { method: "POST", body: form }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.sessions }),
+  });
 }
 
 /** Create a session and start Run 1 right away. Resolves to the new id even if the run could not start. */

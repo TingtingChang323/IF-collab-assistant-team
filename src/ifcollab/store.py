@@ -8,6 +8,7 @@ Session layout (data/sessions/<id>/):
     review/export_<reviewer>_<ts>.json, review/diff.json
     events.jsonl                    agent tool calls
     report.md, report.html
+    coaching_plan.json              coach's editable follow-up plan
     improve/proposal.json           proposed codebook changes from this review
 
 Codebook changes (data/feedback/codebook_changes/): <old version>_<timestamp>.md snapshots and <new version>.json records.
@@ -120,6 +121,15 @@ class SessionStore:
     def write_report(self, markdown: str, html: str) -> None:
         _write_atomic(self.dir / "report.md", markdown)
         _write_atomic(self.dir / "report.html", html)
+
+    def read_coaching_plan(self) -> dict | None:
+        try:
+            return json.loads((self.dir / "coaching_plan.json").read_text())
+        except FileNotFoundError:
+            return None
+
+    def write_coaching_plan(self, plan: dict) -> None:
+        _write_atomic(self.dir / "coaching_plan.json", json.dumps(plan, ensure_ascii=False, indent=1))
 
     def write_proposal(self, proposal: dict) -> None:
         _write_atomic(self.dir / "improve" / "proposal.json", json.dumps(proposal, ensure_ascii=False, indent=1))

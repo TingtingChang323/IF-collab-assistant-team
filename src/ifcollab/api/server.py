@@ -18,7 +18,7 @@ import ollama
 import pandas as pd
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from ifcollab.agent.loop import current_run, run_agent
 from ifcollab.agent.session import Session
@@ -127,6 +127,7 @@ def _proposal_job(session: Session, emit) -> None:
 
 
 manager = RunManager()
+coaching_plan_lock = threading.Lock()
 
 
 def _load(sid: str) -> Session:
@@ -231,15 +232,20 @@ def _title(title: str) -> str:
     return title
 
 
+def _reviewer(name: str) -> str:
+    name = name.strip().lower()
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", name):
+        raise HTTPException(400, "Reviewer name must be one simple word (letters, digits, _).")
+    return name
+
+
 @app.post("/api/sessions")
 async def create_session(sample: str | None = Form(None), file: UploadFile | None = File(None), task_context: str = Form(""),
                          reviewer: str = Form(""), guardrails_on: bool = Form(True, alias="guardrails"),
                          title: str = Form("")) -> dict:
     if bool(sample) == bool(file):
         raise HTTPException(400, "Choose either a sample or a CSV file.")
-    reviewer = reviewer.strip().lower()
-    if not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", reviewer):
-        raise HTTPException(400, "Reviewer name must be one simple word (letters, digits, _).")
+    reviewer = _reviewer(reviewer)
     if sample:
         rows, default_task = _sample_rows(sample)
         source, default_title = f"sample:{sample}", next(s["name"] for s in _samples() if s["id"] == sample)
@@ -251,6 +257,46 @@ async def create_session(sample: str | None = Form(None), file: UploadFile | Non
     session = Session.create(rows, task_context.strip() or default_task, guardrails_on, source, reviewer, SESSIONS_DIR,
                              title=_title(title) or default_title[:MAX_TITLE])
     return {"id": session.id}
+
+
+@app.post("/api/session-pairs")
+async def create_session_pair(before: UploadFile = File(...), after: UploadFile = File(...),
+                              title: str = Form(...), task_context: str = Form(""),
+                              reviewer: str = Form("")) -> dict[str, str]:
+    reviewer = _reviewer(reviewer)
+    title = _title(title)
+    if not title or len(title) > MAX_TITLE - len(" (before)"):
+        raise HTTPException(400, f"Give the pair a title between 1 and {MAX_TITLE - len(' (before)')} characters.")
+    uploads = (("before", before), ("after", after))
+    inputs = {}
+    rosters = {}
+    for phase, file in uploads:
+        rows = _parse_upload(await file.read(MAX_UPLOAD_BYTES + 1))
+        for row in rows:
+            row["speaker"] = row["speaker"].strip()
+        if errors := validate_transcript(rows):
+            raise HTTPException(400, f"{phase.capitalize()} CSV: {'; '.join(errors)}")
+        roster = {row["speaker"] for row in rows}
+        if not all(re.fullmatch(r"Speaker [A-G]", name) for name in roster):
+            raise HTTPException(400, f"{phase.capitalize()} CSV: use anonymous speaker IDs such as Speaker A.")
+        inputs[phase] = rows
+        rosters[phase] = roster
+    if rosters["before"] != rosters["after"]:
+        raise HTTPException(400, "Both CSVs must use the same speaker IDs for the same people.")
+
+    pair = {}
+    try:
+        for phase, _ in uploads:
+            pair[phase] = Session.create(inputs[phase], task_context.strip(), True, f"paired upload:{phase}",
+                                         reviewer, SESSIONS_DIR, title=f"{title} ({phase})")
+        for phase, other in (("before", "after"), ("after", "before")):
+            pair[phase].state["pair"] = {"phase": phase, "peer_id": pair[other].id}
+            pair[phase].save()
+    except OSError:
+        for session in pair.values():
+            session.store.delete()
+        raise
+    return {phase: session.id for phase, session in pair.items()}
 
 
 class SessionPatch(BaseModel):
@@ -272,7 +318,8 @@ def delete_session(sid: str) -> dict:
     session = _load(sid)
     if manager.active == sid:
         raise HTTPException(409, "This analysis is running. Wait for it to finish before deleting it.")
-    session.store.delete()
+    with coaching_plan_lock:
+        session.store.delete()
     manager.events.pop(sid, None)
     return {"deleted": sid}
 
@@ -327,6 +374,33 @@ def report_html(sid: str, download: bool = False) -> HTMLResponse:
         raise HTTPException(409, "The report is not ready yet.")
     headers = {"Content-Disposition": f'attachment; filename="coach_report_{sid}.html"'} if download else {}
     return HTMLResponse((session.dir / "report.html").read_text(), headers=headers)
+
+
+class CoachingPlan(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    action: str = Field(min_length=1, max_length=1000)
+    look_for: str = Field(default="", max_length=1000)
+    notes: str = Field(default="", max_length=2000)
+
+
+def _reported(sid: str) -> Session:
+    session = _load(sid)
+    if session.step != "REPORTED":
+        raise HTTPException(409, "Finish the coach report before saving a coaching plan.")
+    return session
+
+
+@app.get("/api/sessions/{sid}/coaching-plan", response_model=CoachingPlan | None)
+def get_coaching_plan(sid: str) -> dict | None:
+    return _reported(sid).store.read_coaching_plan()
+
+
+@app.put("/api/sessions/{sid}/coaching-plan")
+def save_coaching_plan(sid: str, plan: CoachingPlan) -> CoachingPlan:
+    with coaching_plan_lock:
+        _reported(sid).store.write_coaching_plan(plan.model_dump())
+    return plan
 
 
 def _improving(sid: str) -> Session:
