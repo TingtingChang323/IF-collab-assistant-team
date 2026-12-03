@@ -97,7 +97,7 @@ ollama serve                                          # skip if the Ollama app i
 conda activate <your-env-name>
 python -m ifcollab                                    # open http://127.0.0.1:8000
 ```
-Pick a sample discussion, press **Start analysis**, review the labels, and read the report. For the guardrail demo, run the `Guardrail demo` sample with **Safety guardrails** on, then off.
+**Upload a CSV** from `data/demo/` (e.g. `repairCafeBefore.csv`) → **Start analysis** → review → report. Guardrail demo: upload `guardrail_demo.csv` with **Safety guardrails** on, then off.
 
 **Demos and tests**
 ```bash
